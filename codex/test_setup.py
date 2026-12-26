@@ -16,7 +16,7 @@ class Setup(unittest.TestCase):
         self.home = Path(temp.name)
         self.root = self.home / "custom"
         self.env = dict(HOME=temp.name, CODEX_HOME=str(self.root), PATH=os.environ["PATH"],
-                        LANG="C.UTF-8")
+                        LANG="C.UTF-8", CODEX_SETUP_SKILLS="off")
 
     def run_setup(self, ok=True):
         proc = subprocess.run(["bash", HERE / "setup.sh"], cwd=self.home,
@@ -31,6 +31,44 @@ class Setup(unittest.TestCase):
         self.assertEqual((self.home / ".codex/config.toml").read_text(),
                          'model = "gpt-6.3-astra"\nmodel_reasoning_effort = "low"\n')
         self.assertFalse((self.home / ".claude").exists())
+
+    def test_download_failure(self):
+        fake = self.home / "git"
+        fake.write_text("#!/bin/sh\nexit 1\n")
+        fake.chmod(0o700)
+        self.env["PATH"] = str(self.home) + os.pathsep + self.env["PATH"]
+        self.env["CODEX_SETUP_SKILLS"] = "required"
+        self.run_setup(False)
+        self.assertFalse(self.root.exists())
+        del self.env["CODEX_SETUP_SKILLS"]
+        self.assertEqual(self.run_setup().count("설치 생략"), 2)
+        self.assertTrue((self.root / "AGENTS.md").exists())
+
+    @unittest.skipUnless(os.getenv("TEST_CODEX_SKILLS") == "1", "외부 다운로드 선택 시험")
+    def test_upstream(self):
+        for key in ("https_proxy", "HTTPS_PROXY", "no_proxy", "NO_PROXY", "SSL_CERT_FILE"):
+            if key in os.environ:
+                self.env[key] = os.environ[key]
+        self.env["CODEX_SETUP_SKILLS"] = "required"
+        self.run_setup()
+        self.assertIn("신규 0개", self.run_setup())
+        skills = self.home / ".agents/skills"
+        self.assertTrue((skills / "poteto-mode/playbooks/bug-fix.md").is_file())
+        self.assertFalse((skills / "setup-pstack").exists())
+        self.assertFalse((self.root / "hooks.json").exists())
+        locked = ("principle-laziness-protocol", "principle-subtract-before-you-add",
+                  "principle-exhaust-the-design-space", "ponytail-task-to-pr")
+        for name in locked:
+            self.assertIn("allow_implicit_invocation: false",
+                          (skills / name / "agents/openai.yaml").read_text())
+        if shutil.which("codex"):
+            probe = subprocess.run(["codex", "debug", "prompt-input", "probe"],
+                                   env=self.env, cwd=self.home, capture_output=True,
+                                   timeout=20, check=True, text=True)
+            for name in ("ponytail", "poteto-mode", "architect", "astra"):
+                self.assertIn(f"/{name}/SKILL.md)", probe.stdout)
+            for name in locked:
+                self.assertNotIn(f"/{name}/SKILL.md", probe.stdout)
 
     def test_preserve(self):
         self.root.mkdir()
