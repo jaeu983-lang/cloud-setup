@@ -40,10 +40,13 @@ def build():
                        .replace(" (yours or a worker's)", "")
                        .replace("Long searches go to the `investigation` role.",
                                 "Run long investigations directly."))
+    skills = json.loads((source.PC / "skill-lock.json").read_text(encoding="utf-8"))["skills"]
+    pin, = {s["commit"] for s in skills.values() if s["source"] == "backnotprop/pstack"}
+    pins = {"DietrichGebert/ponytail": source.PONYTAIL, "backnotprop/pstack": pin}
     marker = "CODEX_INSTALL_END"
     script = ("#!/usr/bin/env bash\n(\nset -eu\npython3 -I - <<'" + marker + "'\n"
               + read("runtime.py") + "\ninstall(" + json.dumps(files, ensure_ascii=False, indent=2)
-              + ")\n" + marker + "\n) || exit 1\n")
+              + ", " + json.dumps(pins) + ")\n" + marker + "\n) || exit 1\n")
     if len(script.encode()) > source.LIMIT or source.SECRET.search(script):
         raise SystemExit("크기 또는 비밀값 검사 실패")
     return script
