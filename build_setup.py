@@ -90,7 +90,7 @@ def build():
     put = "\n".join(f'put {name} <<\'{MARK}\'\n{text.rstrip()}\n{MARK}' for name, text in files().items())
     text = f'''#!/bin/bash
 # Setup script of the cloud environment: the user's own Claude Code settings for every repository opened there, and the Codex and OpenCode CLIs.
-# Built by cloud/build_setup.py in the kairos repository; change the files there, not this text. It holds no key and no sign-in.
+# Built by build_setup.py in the cloud-setup repository; change the files there, not this text. It holds no key and no sign-in.
 # Whatever fails here, the session still starts. Log: ~/.claude/setup.log
 C="$HOME/.claude"; S="$HOME/.agents/skills"
 mkdir -p "$C" "$S" "$C/skills"
