@@ -1,37 +1,43 @@
 # cloud-setup
 
-| 환경 | 복사할 설치 파일 | 안내 |
-|---|---|---|
-| Claude Code | [setup.sh](setup.sh) | [기존 설정](#claude-code) |
-| Codex | [codex/setup.sh](codex/setup.sh) | [설치와 검증](codex/README.md) |
+클라우드 세션에 내 작업 규칙과 도구를 설치하는 글을 만든다. 어느 저장소를 열든 적용된다.
 
-- **Claude Code 전용** — [build_setup.py](build_setup.py)가 [pc/CLAUDE.md](pc/CLAUDE.md), [pc/MODELS.md](pc/MODELS.md), [only/CLOUD.md](only/CLOUD.md) 등을 조합해 루트의 `setup.sh`를 만든다.
-- **Codex 전용** — [codex/build.py](codex/build.py)가 [진입 지침](codex/entry.md), [작업 원칙](codex/workflow.md), [Astra 점검](codex/astra.md)과 원본의 일부 규칙을 조합해 `codex/setup.sh`를 만든다. 설치 대상은 Codex의 AGENTS.md, config.toml, 사용자 스킬과 규칙이다.
+| 환경 | 붙여 넣을 설치본 | 원본 | 빌더 | 시험 |
+|---|---|---|---|---|
+| Claude Code | [setup.sh](setup.sh) | [pc/](pc), [only/](only) | [build_setup.py](build_setup.py) | [test_setup.py](test_setup.py) |
+| Codex | [codex/setup.sh](codex/setup.sh) | [codex/](codex)의 entry.md, workflow.md, astra.md와 `pc/`의 일부 | [codex/build.py](codex/build.py) | [codex/test_setup.py](codex/test_setup.py) |
 
-두 에이전트 모두 요청받은 환경의 빌더만 사용한다. 설치본을 직접 편집하거나 다른 환경에 붙여 넣지 않는다.
+설치본은 빌더가 만든다. 직접 고치거나 다른 환경에 붙여 넣지 않는다.
 
-## Codex
+## 적용
 
-[Codex 환경 설정](https://chatgpt.com/codex/settings/environments)에서 대상 환경을 편집하고 수동 설정(Manual)의 Setup script에 Codex용 파일 전체를 넣는다. 기존 설치 절차는 보존한다. 저장 후 새 작업에서 확인한다.
+- **Claude Code**: `setup.sh` 전체를 환경 설정의 "Setup script"에 바꿔 넣는다. 그 뒤 여는 새 세션부터 적용되고, 결과는 `~/.claude/setup.log`에 남는다.
+- **Codex**: [codex/README.md](codex/README.md)를 따른다.
+- **PC**: `pc/`는 PC의 `~/.claude`와 같은 배치다. 한쪽에서 고치면 다른 쪽에도 옮긴다. 복사하기 전에 양쪽을 비교한다.
 
-모델 선택기에서 GPT-6.3 Astra 지원을 먼저 확인한다. 기본은 Light(Low), 중요한 분석과 판단에만 Medium을 선택한다. 관리형 대화의 모델과 강도는 설치 파일만으로 자동 전환되지 않는다.
+## 원본의 자리
 
-## Claude Code
-
-Claude Code 클라우드 환경에 쓰는 전역 설정이다. 어느 저장소를 열든 적용된다.
-
-| 파일 | 담는 것 |
+| 자리 | 담는 것 |
 |---|---|
-| `setup.sh` | 환경 설정의 "Setup script"에 통째로 붙이는 글. 손으로 고치지 않는다 |
-| `build_setup.py` | `pc/`와 `only/`로 `setup.sh`를 만든다. Codex, OpenCode, 포니테일의 판도 여기서 정한다 |
-| `pc/` | PC의 `~/.claude`에서 그대로 가져온 글. 규칙은 PC에서 고친 뒤 여기로 옮긴다 |
-| `only/` | 클라우드에만 있는 글과 스크립트 |
-| `test_setup.py` | 시험 |
+| `pc/CLAUDE.md` | 첫 진입 규칙. 다른 규칙 파일의 담당도 여기서 정한다 |
+| `pc/`의 나머지 | 모델, 보고, 작업 지시, 문서 규칙, 스크립트, 스킬 목록 |
+| `only/` | 클라우드에만 있는 규칙과 스크립트 |
+| `build_setup.py` | PC 경로를 클라우드에 맞게 바꾸는 곳. Codex CLI, OpenCode, ponytail의 판도 여기서 정한다 |
+| `DECISIONS.md` | 사용자의 결정과 날짜, 규칙의 근거가 된 측정 |
+
+Kairos의 세션 시작 스크립트 `cloud/start.sh`는 kairos 저장소에 있고 `setup.sh`가 부른다.
 
 ## 고칠 때
 
-1. `pc/`나 `only/`, `build_setup.py`를 고친다.
-2. `python -X utf8 build_setup.py`로 만들고 `python -X utf8 test_setup.py`로 시험한다. 글이 64KB를 넘거나 키, 이메일로 보이는 글이 있으면 만들어지지 않는다.
-3. `setup.sh` 전체를 환경 설정의 "Setup script"에 바꿔 넣는다. 그 뒤 여는 새 세션부터 적용되고, 결과는 `~/.claude/setup.log`에 남는다.
+1. 원본을 고친다.
+2. 고친 환경의 설치본을 만들고 시험한다. `pc/`나 `build_setup.py`를 고쳤으면 아래 네 줄을 모두 돌린다.
 
-2026-12-26에 kairos의 `cloud/`에서 옮겨 왔다. 그 전의 기록과 결정은 kairos의 git 기록과 `DECISIONS.md`에 있다. Kairos의 세션 시작 스크립트 `cloud/start.sh`는 kairos에 남아 있고 `setup.sh`가 부른다.
+   ```bash
+   python -X utf8 build_setup.py
+   python -X utf8 codex/build.py
+   python -X utf8 test_setup.py
+   python -X utf8 codex/test_setup.py
+   ```
+
+   설치본이 64KB를 넘거나 키, 이메일로 보이는 글이 있으면 만들어지지 않는다.
+3. 고친 환경에만 위의 적용을 다시 한다.
