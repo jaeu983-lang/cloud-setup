@@ -16,4 +16,4 @@ Claude Code 클라우드 환경에 쓰는 전역 설정이다. 어느 저장소�
 2. `python -X utf8 build_setup.py`로 만들고 `python -X utf8 test_setup.py`로 시험한다. 글이 64KB를 넘거나 키, 이메일로 보이는 글이 있으면 만들어지지 않는다.
 3. `setup.sh` 전체를 환경 설정의 "Setup script"에 바꿔 넣는다. 그 뒤 여는 새 세션부터 적용되고, 결과는 `~/.claude/setup.log`에 남는다.
 
-2026-12-26에 kairos의 `cloud/`에서 옮겨 왔다. 그 전의 기록과 결정은 kairos의 git 기록과 `DECISIONS.md`에 있다. `setup.sh` 첫머리의 "kairos repository"는 옮기기 전의 글이고, 다음에 고칠 때 함께 바꾼다. Kairos의 세션 시작 스크립트 `cloud/start.sh`는 kairos에 남아 있고 `setup.sh`가 부른다.
+2026-12-26에 kairos의 `cloud/`에서 옮겨 왔다. 그 전의 기록과 결정은 kairos의 git 기록과 `DECISIONS.md`에 있다. Kairos의 세션 시작 스크립트 `cloud/start.sh`는 kairos에 남아 있고 `setup.sh`가 부른다.
