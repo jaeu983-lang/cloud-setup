@@ -1,23 +1,26 @@
 #!/usr/bin/env bash
-# astra.sh design|review|diagnose|read|verify|build --brief F --out F [--dir D] [--effort low|medium]
-# One GPT run through codex exec; only verify (tests need to write) and build may write, under --dir and the temp folder. Mode rules come from briefs.md, the model from MODELS.md ("astra_model:").
-# Exit: 0 ok, 2 usage/config, 4 files under --dir changed during a run other than build, 5 call failed or empty reply, 7 timeout (ASTRA_TIMEOUT, default 1800 s).
+# astra.sh design|diagnose|review|test|read|verify|build --brief F --out F [--dir D] [--effort low|medium]
+# One GPT run through codex exec; only verify (tests need to write), test and build may write, under --dir and the temp folder. Mode rules come from briefs.md, the model and each mode's effort from MODELS.md ("astra_model:", "astra_medium:", "astra_low:").
+# Exit: 0 ok, 2 usage/config, 4 files under --dir changed during a run other than build or test, 5 call failed or empty reply, 7 timeout (ASTRA_TIMEOUT, default 1800 s).
 CL="$HOME/.claude"
 sandbox=read-only
 access="Read-only: create, edit or delete no file, whatever a rule below says about a findings file; your reply is the result."
 usage() { sed -n 2p "$0" >&2; exit 2; }
 case "${1:-}" in
-  design)   section="Design challenge"; effort=medium ;;
-  review)   section="Review"; effort=medium ;;
-  diagnose) section="Diagnosis"; effort=medium ;;
-  read)     section="Investigation"; effort=low ;;
-  verify)   section="Verification"; effort=low; sandbox=workspace-write ;;
-  build)    section="Implementation"; effort=low; sandbox=workspace-write ;;
+  design)   section="Design challenge" ;;
+  review)   section="Review" ;;
+  diagnose) section="Diagnosis" ;;
+  test)     section="Test writing"; sandbox=workspace-write ;;
+  read)     section="Investigation" ;;
+  verify)   section="Verification"; sandbox=workspace-write ;;
+  build)    section="Implementation"; sandbox=workspace-write ;;
   *) usage ;;
 esac
 mode=$1; shift
+effort=$(tr -d '\r' <"$CL/MODELS.md" | sed -nE "s/^astra_(low|medium):(.* )?$mode( .*)?\$/\1/p" | head -1)
+[ -n "$effort" ] || { echo "CONFIG: no astra_low or astra_medium line in MODELS.md names '$mode'" >&2; exit 2; }
 [ $mode = verify ] && access="Edit no source file; only what the named commands write themselves may change. Your reply is the result."
-[ $mode = build ] && access="Edit only the files the brief names, in this folder. Do not commit. First word of the reply: DONE, ISSUES or BLOCKED; then the files changed and the real test result."
+case $mode in build|test) access="Edit only the files the brief names, in this folder. Do not commit. First word of the reply: DONE, ISSUES or BLOCKED; then the files changed and the real test result." ;; esac
 brief=; out=; dir=.
 while [ $# -gt 0 ]; do
   [ $# -ge 2 ] || usage
@@ -54,7 +57,7 @@ timeout "${ASTRA_TIMEOUT:-1800}" codex exec --ignore-user-config --ignore-rules 
   -s $sandbox -C "$(cygpath -w "$(cd "$dir" && pwd)")" -o "$(cygpath -w "$tmp/reply")" - <"$tmp/prompt.md" >"$tmp/log" 2>&1
 rc=$?
 snap >"$tmp/after"
-if [ $mode != build ] && ! cmp -s "$tmp/before" "$tmp/after"; then
+if [ $mode != build ] && [ $mode != test ] && ! cmp -s "$tmp/before" "$tmp/after"; then
   echo "CHANGED: files under $dir changed during the run (by Astra or by a parallel editor; not restored):"
   diff "$tmp/before" "$tmp/after" | sed -n 's/^[<>] \([^\t]*\).*/\1/p' | sort -u | head -20
   [ $rc -eq 0 ] && [ -s "$tmp/reply" ] && cp "$tmp/reply" "$out" && echo "Reply kept: $out"

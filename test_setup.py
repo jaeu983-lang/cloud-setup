@@ -37,6 +37,8 @@ echo "$*" > "$HOME/args"; cat > "$HOME/prompt"; echo x >> "$HOME/work/f"
 while [ $# -gt 0 ]; do [ "$1" = -o ] && echo reply > "$2"; shift; done
 """)
             fake.chmod(0o755)
+            (home / "bin/pgrep").write_text("#!/bin/sh\nexit 1\n")      # a real sign-in on this machine must not be seen
+            (home / "bin/pgrep").chmod(0o755)
             env = {**os.environ, "HOME": str(home), "PATH": f"{home}/bin:{os.environ['PATH']}"}
             run = lambda script, *a: subprocess.run(["bash", home / ".claude/bin" / script, *a], env=env, capture_output=True, text=True, timeout=30)
             astra = lambda mode, *a: run("astra.sh", mode, "--brief", home / "brief", "--out", home / "out", "--dir", home / "work", *a).returncode
@@ -48,13 +50,18 @@ while [ $# -gt 0 ]; do [ "$1" = -o ] && echo reply > "$2"; shift; done
             self.assertNotIn("SIGN-IN", run("session_start.sh").stdout)
 
             for mode, effort, sandbox, code in (("design", "medium", "read-only", 4), ("review", "medium", "read-only", 4), ("diagnose", "medium", "read-only", 4),
-                                                ("read", "low", "read-only", 4), ("verify", "low", "workspace-write", 4), ("build", "low", "workspace-write", 0)):
+                                                ("test", "low", "workspace-write", 0), ("read", "low", "read-only", 4), ("verify", "low", "workspace-write", 4), ("build", "low", "workspace-write", 0)):
                 with self.subTest(mode):
-                    self.assertEqual(astra(mode), code)      # the stand-in always writes a file: only build may
+                    self.assertEqual(astra(mode), code)      # the stand-in always writes a file: only build and test may
                     args = (home / "args").read_text()
                     self.assertIn(f"model_reasoning_effort={effort} ", args)
                     self.assertIn(f"-s {sandbox} ", args)
             self.assertEqual(astra("review", "--effort", "high"), 2)
+            models = home / ".claude/MODELS.md"
+            models.write_text(models.read_text().replace("astra_medium: design ", "astra_medium: ").replace("astra_low: test ", "astra_low: design "))
+            astra("design")                                  # MODELS.md, not the script, sets the effort
+            self.assertIn("model_reasoning_effort=low ", (home / "args").read_text())
+            self.assertEqual(astra("test"), 2)               # and a mode it does not name does not run
 
 
 if __name__ == "__main__":

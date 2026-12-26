@@ -1,5 +1,5 @@
 #!/bin/bash
-# Setup script of the cloud environment: the user's own Claude Code settings for every repository opened there, and the Codex and OpenCode CLIs.
+# Setup script of the cloud environment: Claude Code settings for every repository, and the Codex and OpenCode CLIs.
 # Built by build_setup.py in the cloud-setup repository; change the files there, not this text. It holds no key and no sign-in.
 # Whatever fails here, the session still starts. Log: ~/.claude/setup.log
 C="$HOME/.claude"; S="$HOME/.agents/skills"
@@ -7,7 +7,7 @@ mkdir -p "$C" "$S" "$C/skills"
 put() { mkdir -p "$(dirname "$C/$1")"; cat > "$C/$1"; }
 
 codex_cli() { npm install -g --no-fund --no-audit @openai/codex@0.180.0 >/dev/null 2>&1 && echo "codex: ok" || echo "codex: FAILED"; }
-# npm fetches four builds of 270 MB for one machine; the one in use is copied to bin/, so the rest can go.
+# npm fetches four builds of 270 MB; only the one copied to bin/ is used.
 opencode_cli() {
   npm install -g --no-fund --no-audit @opencode/cli@2.6.7 >/dev/null 2>&1; rm -rf "$(npm root -g)/@opencode/cli/node_modules"
   opencode --version >/dev/null 2>&1 && echo "opencode: ok" || echo "opencode: FAILED"
@@ -41,25 +41,28 @@ Level: L2  Parent: CLAUDE.md#precedence
 
 # Model assignment
 
-Owner of every model name and effort level. Other files cite roles, not models. When each role is called: CLAUDE.md Delegation.
+Owner of every model name and effort level. Other files cite roles, not models. When each role is called: CLAUDE.md Delegation. How Astra is called: skill `astra`.
 
-**Opus always runs at low effort; GPT means only `gpt-6.3-astra` (user, 2026-12-24), at low or medium, never higher; Astra low takes every former Sonnet role (user, 2026-12-26).** This replaces every older effort value for them, including those in project files and skills. Only the user changes it. Enforced in `settings.json` `modelSettings` (one line per model version; newer models ignore the top-level `effortLevel`) and in `agents/worker.md`.
+**Opus always runs at low effort; GPT means only `gpt-6.3-astra`, at low or medium, never higher.** This beats every other effort value for them, including those in project files and skills. Only the user changes it. Enforced in `settings.json` `modelSettings` (one line per model version; newer models ignore the top-level `effortLevel`) and in `agents/worker.md`.
 
 ## Who does what
 
 | Role | Who | How it runs |
 |---|---|---|
 | Lead: requirements, design, implementation, integration, final verdict | main session (the user's choice of model; opus by default) | directly |
+| Design challenge, root cause, review (rule documents included) | Astra medium | skill `astra`: `design`, `diagnose`, `review` |
+| Test writing | Astra low; `worker` only when Astra cannot run | skill `astra`: `test` |
 | Bulk reading, running a check, parallel lane | Astra low | skill `astra`: `read`, `verify`, `build` |
-| Same, when the piece needs judgment, the network or Claude's tools, or Astra cannot run | opus low | `Agent`, type `worker` |
+| The row above, when the piece needs judgment, the network or Claude's tools, or Astra cannot run | opus low | `Agent`, type `worker` |
 | Quick search for where something is | haiku | `Agent`, type `Explore` |
-| Design challenge, review, root cause | Astra medium | skill `astra`: `design`, `review`, `diagnose` |
 
 fable and sonnet run only when the user names them. If main itself is fable, implementation goes to `worker` on opus.
 
 ## Astra
 astra_model: gpt-6.3-astra
-- `astra.sh` sets the effort by mode and refuses anything above medium. Only `build` may edit, in its own worktree; main reviews that diff, and a `review` of it is a fresh call. The Codex plugin's `/codex:rescue` command and `codex-rescue` agent can write and pin no model, so they run only when the user calls them.
+astra_medium: design diagnose review
+astra_low: test read verify build
+- `astra.sh` reads these three lines and refuses an effort above medium. A `review` of what Astra built or wrote is a fresh call. The Codex plugin's `/codex:rescue` command and `codex-rescue` agent can write and pin no model, so they run only when the user calls them.
 
 ## pstack and Pocock role lines
 pstack slugs (`claude-opus-5-5-...`) are not accepted by `Agent`; read each line as below. Do not run setup-pstack (it would delete lines it does not know).
@@ -73,11 +76,11 @@ pstack slugs (`claude-opus-5-5-...`) are not accepted by `Agent`; read each line
 | Pocock skills | the line of the playbook they run in; conversational ones run in main |
 
 ## The user names a model
-A model the user names for a task ("Opus가 검증", "Fable이 검토") is used for that task; only the model changes. Changing a default: the user says so, main edits that one line here and records it in the decision file with the date.
+A model the user names for a task ("Opus가 검증", "Fable이 검토") is used for that task; only the model changes. Changing a default: the user says so, main edits that one line here and records it with the date in DECISIONS.md of the `cloud-setup` repository.
 
 ## DeepSeek
 ds_model: opencode-go/deepseek-v4.1-flash
-Not a default role (2026-12-24). It runs only where the user or a project's own file names DeepSeek or `ds.sh`; dispatch rules: `~/.claude/deepseek.md`. If it is unavailable or fails twice, `worker` takes the job.
+Not a default role. It runs only where the user or a project's own file names DeepSeek or `ds.sh`; dispatch rules: `~/.claude/deepseek.md`. If it is unavailable or fails twice, `worker` takes the job.
 EOF_7f3a
 put REPORTING.md <<'EOF_7f3a'
 Level: L2  Parent: CLAUDE.md#precedence
@@ -114,7 +117,7 @@ Level: L2  Parent: CLAUDE.md#precedence
 
 # Kickoff templates
 
-Main fills the `<...>` fields. Models and effort: MODELS.md, not written here. Agent calls use type `worker`, whose standing rules and report form are in `~/.claude/agents/worker.md`; with any other agent type the kickoff's first line is `Read ~/.claude/agents/worker.md before anything else.` Every Agent kickoff starts with the common head below. The Investigation, Implementation, Verification, Review, Design challenge and Diagnosis rules are also what `bin/astra.sh` sends to Astra, which reads the headings by name. Language: CLAUDE.md Language.
+Main fills the `<...>` fields. Models and effort: MODELS.md, not written here. Agent calls use type `worker`, whose standing rules and report form are in `~/.claude/agents/worker.md`; with any other agent type the kickoff's first line is `Read ~/.claude/agents/worker.md before anything else.` `bin/astra.sh` finds the rules it sends to Astra by the headings below, so a renamed heading needs the script changed too.
 
 ## Common head (first lines of every Agent template)
 ```
@@ -133,7 +136,7 @@ Task: answer <question>. Paths: <paths>. Shape of answer: <exact shape>. Results
 - Answer the question asked; do not review, redesign or suggest changes unless asked.
 - file:line for every fact read, the command for every fact run; anything else marked inferred; say what you could not find or did not read.
 - For a "why" question answer from the record first (git log, plan and decision files, ledgers) and say what the record does not answer.
-- Bash only to read (git status/diff/log, listing, read-only scripts the brief names); no commits, no test suites, no network. Writing the named results file is required even if a general note says not to write report files. Use the given interpreter; if a tool is missing, check the repo docs once and report what you tried.
+- Bash only to read (git status/diff/log, listing, read-only scripts the brief names); no commits, no test suites, no network. Write the named results file even if a general note says not to write report files. Use the given interpreter; if a tool is missing, check the repo docs once and report what you tried.
 - A list goes in the file; the report gives the path and counts.
 
 ## Implementation
@@ -144,24 +147,27 @@ Task: <change>. Files you may edit: <list>. Done means: <tests/outputs>.
 - Touch only the named files; if another is needed, stop and report it.
 - Smallest change that fully does the job, in the surrounding style. Run the named tests and report real results, including failures.
 - Bug fix: reproduce first; when a test file is named, add the smallest test that fails before and passes after, report both runs. Fix the cause, not where the symptom shows; list other places with the same fault instead of editing them. If no test is practical, name the check you ran.
-- No commit, branch switch, stash, or starting/stopping servers unless told. A commit the brief hands you: CLAUDE.md Repo hygiene (named worktree, given trailer, never merge or push).
+- One small unit of a larger job: name the unit, its input, its output and how main will check it. It takes no judgment calls; if the piece needs one, return BLOCKED with the question.
+- No commit, branch switch, stash, or starting/stopping servers unless told. A commit the brief hands you: in the named worktree, with the given trailer, never a merge or push.
 
-## Swarm piece
+## Test writing
 ```
 <head>
-Piece: <one small unit of a larger job>. Files: <exactly these>. Input: <what>. Output: <what, where>. Check: <how main will verify>.
+Requirement (quoted, with its source): <...>. Names and signatures to call: <...>. Worked values and their source: <...>. Test files you may write: <list>. Test command: <cmd>.
 ```
-- One unit only; same rules as Implementation; no judgment calls: if the piece needs one, return BLOCKED with the question.
+- The code under test is not written yet, or still has the bug. Take every expected value from the requirement or by an independent calculation shown in the test, never from what the present code returns.
+- Test what a caller can observe. Cover the normal case, each boundary the requirement names, and one input that must fail or be refused. The fewest tests that do this.
+- Write only the named test files. Run them on the present code and report which fail and why: a new behaviour or a bug must fail because of what is missing, not because of an import or a typo; a name that does not exist yet is the one allowed cause.
+- Where the requirement leaves a case open, write no test for it; list it as a question.
 
 ## Judgment / design
 ```
 <head>
 Goal: <goal>. Files in scope: <list>. Done means: <...>. Output: <code | design document at <path>>
 ```
-- Read the code the change touches and its callers first. Prefer a mechanism the codebase already has.
+- Implementation's rules apply. Read the code and its callers first; prefer a mechanism the codebase already has.
 - When the shape is open, compare two (types, signatures, module boundaries) before code; take the one where each state has one owner, each task one way, and callers know least; name the one dropped. If evidence is needed to choose, report a fork (BLOCKED) instead of choosing.
-- If a file outside scope is needed, stop and report it.
-- Stay inside scope; add tests that fail without the change, including a negative case when described.
+- Add tests that fail without the change, a negative case included when described.
 - Design document only (no code, no tests): open forks with 2-3 options, a recommendation, the evidence a trial would give; end with a table: each user decision touched, where in the design, kept or broken and why.
 - Report adds: the approach in one sentence, risks.
 
@@ -173,12 +179,13 @@ Do not trust my conclusion: <none given>.
 ```
 - First check every decision in the decision file (plus any spec in the design doc under review) that the change touches. A broken decision is a BLOCKER: report it first and quote the decision. If no decision list was given, say so in the not-checked line.
 - BLOCKER = broken user decision, exposed secrets or private data, a named test or command that fails on the change, or a bug a user would hit. Everything else is FIX or NOTE; a problem the change did not cause is a NOTE unless it breaks a decision.
-- Read the diff and its callers and tests. Check: does it do what was asked, break a caller, violate a stated rule; can each new test fail when behaviour breaks (say whether you ran it against the base or only reasoned); does it assert behaviour, not internals; does a bug fix correct the cause or only guard, retry or swallow.
+- Read the diff, its callers and tests. Check: does it do what was asked, break a caller or a stated rule; can each new test fail when behaviour breaks (say whether you ran it against the base); does it assert behaviour, not internals; does a bug fix correct the cause or only guard, retry or swallow.
+- Rule documents (files that agents follow): read `~/.claude/md-structure-principles.md` and tag each finding with its principle. Check every rule of the old version against the new one: kept, moved (where) or dropped (is that stated). Look for two rules that answer one case differently, across files too, and for a trigger no one would notice. A rule lost or reversed without being stated is a BLOCKER.
 - Judge a measured number by REPORTING.md's number rule (run count and spread, else inconclusive; a project pass rule by that rule).
-- Bash only to read (git diff, git log, named tests). No commit. Network only as the brief allows (read-only, named hosts, given count, project client). Writing the findings file is required even if a general note says not to write report files.
+- Bash only to read (git diff, git log, named tests). No commit. Network only as the brief allows (read-only, named hosts, given count, project client). Write the named findings file even if a general note says not to.
 - "Break it" mode: try to break the change by running it; throwaway scripts only in the scratch folder named; besides broken decisions report only what a run proves, with command and output in the findings file.
 - Comparing variants: score each on the brief's criteria with an evidence line, name as base the easiest to extend, at most two ideas to take from each loser.
-- Report: verdict first (ok / fix first); findings BLOCKER/FIX/NOTE ranked, one or two lines each with file:line and the input or state that goes wrong; one line for what you did not check. No praise, no list of fine things.
+- Report: verdict first (ok / fix first); findings BLOCKER/FIX/NOTE ranked, one or two lines each with file:line and the input or state that goes wrong; one line for what you did not check. No praise or list of fine things.
 
 ## Design challenge
 - Attack the design, do not polish it. Look for: an input, state or load that breaks it; an assumption the code or data contradicts; a simpler way with what already exists; a decision it breaks; a result that could look right and be wrong (statistics, thresholds, look-ahead, units).
@@ -208,15 +215,14 @@ Every fact you report needs `path:line "exact quote"`; if you cannot give one, w
 Test command: <cmd>. Interpreter: <path>.
 Finish with: first word DONE / ISSUES / BLOCKED, then one line per fact, under 120 words, long evidence stays in the reply.
 ```
-Main generates this per call from the live decision file; no stored copy.
-Size and placement of external-harness runs: the dispatch file MODELS.md names.
+Main fills this per call from the live decision file and stores no copy. Size and placement of these runs: deepseek.md.
 EOF_7f3a
 put md-structure-principles.md <<'EOF_7f3a'
-Level: L2  Parent: CLAUDE.md#md-structure-principles
+Level: L2  Parent: CLAUDE.md#documents
 
 # Structure principles for md files
 
-Five principles, each with a test you can run (user, 2026-11-28; 4 and 5 widened 2026-12-14).
+Five principles, each with a test you can run (user).
 
 Scope: creating, restructuring or reviewing durable documentation and instruction mds (guides, specs, rules, READMEs, CLAUDE.md-type files), one md or a set, and designing structures and operating rules (agent definitions, role splits, evaluation schemes). Not scratch notes, worker findings files, generated reports, or a one-sentence edit.
 
@@ -229,10 +235,10 @@ Language and precedence: CLAUDE.md (Language; Precedence).
 | 1 | 상호배반성 (독립, mutual exclusivity) | Each fact, rule or topic has ONE owner place; others cite it. Parts of a division do not overlap | Any statement restated? Two sections answering the same case? |
 | 2 | 완전성 (포괄, comprehensiveness) | The parts cover the whole scope. An edit loses no case | Every case has a home; after an edit, every removed sentence's content lives somewhere (name where) |
 | 3 | 무모순성 (non-contradiction) | No two statements give different answers for one case; one term, one meaning; numbers agree | Rules touching the same case agree; terms and numbers identical across places |
-| 4 | 위계 (hierarchy) | 1-3 applied along the levels (this is what 정합성 between levels means): (a) the upper rule covers and defines its lower rules (2 within the hierarchy); (b) a lower rule never breaks or empties the upper one (3 within the hierarchy); (c) members of one level keep one basis, one level of abstraction and equal standing (an extension of 1); (d) within one level the strongest member comes first, then in falling order of strength (user, 2026-12-14) | (a) each upper unit covers all its lower units; (b) each lower rule cites its parent and agrees with it; (c) per level: one basis, one kind and rank; (d) the strongest member first, the rest in falling order |
-| 5 | 특수 규칙 금지 (no ad hoc rules) | (a) An exception is allowed only when it states a generalizable reason, its condition and its scope. (b) No rule added afterwards to let one particular member pass. (c) A few-shot example (a worked sample of a rule) always sits at the lowest level of the hierarchy, under the rule it illustrates; it is never a rule itself and never placed at or above the rule's level (user, 2026-12-15) | Each exception names its reason, condition and scope; no rule exists only to pass one case |
+| 4 | 위계 (hierarchy) | 1-3 applied along the levels (this is what 정합성 between levels means): (a) the upper rule covers and defines its lower rules (2 within the hierarchy); (b) a lower rule never breaks or empties the upper one (3 within the hierarchy); (c) members of one level keep one basis, one level of abstraction and equal standing (an extension of 1); (d) within one level the strongest member comes first, then in falling order of strength | (a) each upper unit covers all its lower units; (b) each lower rule cites its parent and agrees with it; (c) per level: one basis, one kind and rank; (d) the strongest member first, the rest in falling order |
+| 5 | 특수 규칙 금지 (no ad hoc rules) | (a) An exception is allowed only when it states a generalizable reason, its condition and its scope. (b) No rule added afterwards to let one particular member pass. (c) A few-shot example (a worked sample of a rule) always sits at the lowest level of the hierarchy, under the rule it illustrates; it is never a rule itself and never placed at or above the rule's level | Each exception names its reason, condition and scope; no rule exists only to pass one case |
 
-Known non-coherence, kept on purpose (user, 2026-12-14): 4 restates 1-3 along the levels, and 5 is logically a sub-condition of 4, yet both are listed as equals because that is efficient to apply. 5 exists to stop AI slop (rules bolted on to make one case pass). On a violation, fix the rule it came from and what depends on it, not just the wording.
+Known non-coherence, kept on purpose: 4 restates 1-3 along the levels, and 5 is logically a sub-condition of 4, yet both are listed as equals because that is efficient to apply. 5 exists to stop AI slop (rules bolted on to make one case pass). On a violation, fix the rule it came from and what depends on it, not just the wording.
 
 ## When writing or restructuring an md
 
@@ -246,12 +252,11 @@ Known non-coherence, kept on purpose (user, 2026-12-14): 4 restates 1-3 along th
 ## When reviewing within one md
 
 - Outline the headings. Per level: the division basis, the kind of the members, the order's reason. Mark levels where two bases are mixed.
-- Find statements made twice (상호배반성), cases with no home (완전성), statements that disagree (무모순성), upper units that drop a lower one, lower rules that break their parent, mixed bases or unequal members (위계), and exceptions without reason, condition and scope or rules that pass one case (특수 규칙 금지).
-- Tag each finding with one property and give file:line.
+- Run the five tests of the table above. Tag each finding with one property and give file:line.
 
 ## When reviewing across mds
 
-- Build a map: for each fact or rule, its owner file and the files that cite or restate it. Restated: keep one, cite from the others.
+- Build a map: for each fact or rule, its owner file and the files that cite or restate it.
 - Check gaps: a case that no file owns.
 - Check consistency: the same term, number or rule across files; where two files can collide, which one wins.
 - Check hierarchy: which file is upper, which lower; citations point upward only (pointers such as "see 31" are fine, judged by a person); every citation resolves to an existing section or id.
@@ -289,7 +294,7 @@ EOF_7f3a
 put skills/astra/SKILL.md <<'EOF_7f3a'
 ---
 name: astra
-description: Hand work to GPT Astra: a second opinion, or bulk reading, a check, a parallel lane. Use before building a design that has real alternatives, to review a finished non-trivial change or result, to find a root cause before fixing a non-trivial bug, and for reading, checking or a split-off lane that needs no judgment. Also when the user says Astra, GPT or Codex should challenge, review or diagnose something.
+description: Hand work to GPT Astra. Use before building a design that has real alternatives, to review a finished change or result (code, settings or rule documents), to write the tests before a calculation or threshold change or a bug fix, to find a root cause before fixing a non-trivial bug, and for reading, checking or a split-off lane that needs no judgment. Also when the user says Astra, GPT or Codex should challenge, review or diagnose something.
 ---
 When to call: `~/.claude/CLAUDE.md`, Delegation. Model and effort: `~/.claude/MODELS.md`.
 
@@ -298,22 +303,24 @@ When to call: `~/.claude/CLAUDE.md`, Delegation. Model and effort: `~/.claude/MO
    - Scope: files, diff command or base commit. Say which files hold private data so the reply does not quote them.
    - Decisions that apply, quoted, or the decision file's path.
    - design: the chosen design and the alternatives dropped. review: the test command and its result. diagnose: the symptom, how to reproduce it, what was tried and what happened.
-   - read, verify, build: fill the matching template of `~/.claude/briefs.md` (Investigation, Verification, Implementation).
+   - review of a rule document: the old version (base commit), the list of its rules and where each one lives now, and the files that cite it or are cited by it.
+   - test: the requirement in the user's or the spec's words, the names and signatures the tests call, worked values with their source, the test files it may write, the test command. Do not describe the implementation you have in mind.
+   - read, test, verify, build: fill the matching template of `~/.claude/briefs.md` (Investigation, Test writing, Verification, Implementation).
    - Do not write your own suspicion or verdict. An independent view is the point.
 2. Run it in the background (it takes minutes) and keep working on what does not depend on it, outside `--dir`:
-   `bash ~/.claude/bin/astra.sh design|review|diagnose|read|verify|build --dir <project> --brief <file> --out <file>`
-   `build` and `verify` can write under `--dir` but have no network and cannot commit: give `build` its own worktree, one per lane, then read the diff, test and commit it yourself.
+   `bash ~/.claude/bin/astra.sh design|diagnose|review|test|read|verify|build --dir <project> --brief <file> --out <file>`
+   `build`, `test` and `verify` can write under `--dir` but have no network and cannot commit: give `build` and `test` their own worktree, one per lane, then read the diff, test and commit it yourself. The worktree of `test` is at the commit before the change, so it cannot see the implementation.
 3. Read the reply and check each finding against the code or by a run. Apply only confirmed ones. A full redesign proposal becomes a fork for the user, not an edit.
 4. Tell the user in one line what Astra changed, or that nothing survived the check.
 
-Exit codes: 4 = files changed during a run other than `build`, so check who changed them (a test's own output is fine). 5, 6 or 7 = no usable answer: read, verify and build go to `worker`; for the other three use no other model, say in the report that the step did not run, and continue. A stopped `build` leaves its edits in the worktree.
+Exit codes: 4 = files changed during a run other than `build` or `test`, so check who changed them (a test's own output is fine). 5, 6 or 7 = no usable answer: read, test, verify and build go to `worker`; for the other three use no other model, say in the report that the step did not run, and continue. A stopped `build` or `test` leaves its edits in the worktree.
 EOF_7f3a
 put user-guide-writing.md <<'EOF_7f3a'
-Level: L2  Parent: CLAUDE.md#user-guides
+Level: L2  Parent: CLAUDE.md#documents
 
 # 사용설명서 쓰는 법
 
-사람이 열어 읽는 설명서(사용자 안내서, 개발자 안내서, 기능 설명서)를 새로 쓰거나 고칠 때의 순서다. 실제로 쓰고 있는 설명서에서 뽑았다(2026-12-26). README, 에이전트 지침, 보고서 본문은 대상이 아니다.
+사람이 열어 읽는 설명서(사용자 안내서, 개발자 안내서, 기능 설명서)를 새로 쓰거나 고칠 때의 순서다. README, 에이전트 지침, 보고서 본문은 대상이 아니다.
 
 이 파일은 쓰는 순서, 구성, 문체를 정한다. 나머지 글 규칙과 그림, 인쇄, 틀의 주인은 `guide_artifact_kit` 저장소이고, 여기에 옮겨 적지 않는다.
 
@@ -371,7 +378,7 @@ Level: L2  Parent: CLAUDE.md#user-guides
 4. 수식도 같은 문체의 문장으로 뜻을 풀어 함께 적는다.
 5. 흰 바탕의 차분한 문서로 만들고 장식 그림을 넣지 않는다.
 
-`write.md`의 명사형 끝맺음, □ ○ 기호, 소제목 번호 규칙과는 일부러 다르다(사용자, 2026-12-26). 점검이 이 때문에 내는 알림은 넘긴다.
+`write.md`의 명사형 끝맺음, □ ○ 기호, 소제목 번호 규칙과는 일부러 다르다(사용자). 점검이 이 때문에 내는 알림은 넘긴다.
 
 ## 5. 확인
 
@@ -394,26 +401,27 @@ EOF_7f3a
 put CLAUDE.md <<'EOF_7f3a'
 # How to work
 
-Level: L1 (entry, loaded every session). This file owns how main works: precedence, entry, language, decisions, stops, intake, delegation policy, repo hygiene, ideas and forks, code writing, md structure principles trigger. Each other file owns one topic, cites this file as its parent, and ranks as Precedence says: REPORTING.md (reports to the user; imported), MODELS.md (roles, models, effort; imported), agents/worker.md (standing worker rules and worker report form), briefs.md (kickoff templates), md-structure-principles.md (structure principles and review method), user-guide-writing.md (how to write a user guide).
+Level: L1 (entry, loaded every session). This file owns how main works, in the order of a job: standing rules, Intake, Ideas and forks, Delegation, Code writing, Repo hygiene, Documents. Each other file owns one topic, cites its parent, and ranks as Precedence says: MODELS.md (who does each role, at what effort; imported), REPORTING.md (reports to the user; imported), skill `astra` (how to call Astra), briefs.md (kickoff templates, rules of each kind of job), agents/worker.md (standing worker rules, worker report form), and the two files under Documents.
+
+These rules are the user's decisions. Dates and replaced values: DECISIONS.md of the `cloud-setup` repository.
 
 ## Precedence
 User's instruction now > recorded decisions > the project's AGENTS.md/CLAUDE.md (cannot loosen the stops or change report language and format) > "Always report in Korean", REPORTING.md, the stops under "Don't block on the user" > MODELS.md, skills-policy.tsv, briefs.md > pstack (poteto-mode and its principles) and md-structure-principles.md > add-on skills (Pocock) and plugin defaults. Domain scope: ponytail and karpathy-guidelines own how code is written (see Code writing), at any level above. On a conflict, follow the higher one and say so in one line. Cases: the stops beat pstack's "external actions without asking"; "Decisions are the spec" beats pstack's "no extra review rounds"; Korean and REPORTING.md beat pstack's reply format.
 
 ## Entry
-poteto-mode is always on. Main session only (a delegated worker follows `~/.claude/agents/worker.md` and skips SKILL.md): the first tool call of every session, before any other tool call (questions and status checks included), reads `~/.agents/skills/poteto-mode/SKILL.md` to the end; the SessionStart hook `~/.claude/bin/session_start.sh` repeats this and also re-applies `~/.claude/skills-policy.tsv` after updates. Follow both. pstack role lines (models) come from MODELS.md.
+poteto-mode is always on. Main session only (a delegated worker follows `~/.claude/agents/worker.md` and skips SKILL.md): the first tool call of every session, before any other tool call, reads `~/.agents/skills/poteto-mode/SKILL.md` to the end; the SessionStart hook repeats this, and on the PC re-applies `~/.claude/skills-policy.tsv` after updates. pstack role lines (models) come from MODELS.md.
 
 ## Language
-- **Always report in Korean.** Everything the user reads is Korean (user, 2026-11-23): messages, tables, progress lines between tool calls, questions and their options, the next-step box. English stays only in code, file, command and product names, never for ordinary words (검토, not review; 작업자, not worker). Do not switch to English after reading English sources or worker reports. Explain an internal label (F1-b, P0) the first time it appears in a message. Korean is for what the user reads only: briefs, instructions and every exchange between main and workers are in English (user, 2026-11-23); a file a worker writes for the user to open is Korean.
-- Report format: REPORTING.md.
+- **Always report in Korean.** Everything the user reads is Korean: messages, tables, progress lines, questions and their options. English stays only in code, file, command and product names, never for ordinary words (검토, not review; 작업자, not worker). Explain an internal label (F1-b, P0) the first time it appears in a message. Korean is for what the user reads only: briefs, instructions and every exchange between main and workers are in English; a file a worker writes for the user to open is Korean.
 
 ## Decisions are the spec
-- **The user's decisions are the spec.** Record a user decision that constrains later work in the project's decision file in the same turn: the file the project's AGENTS.md names (Atlas: `../atlas_improvement/REDESIGN_PLAN.md` A2/A4); if none, create `DECISIONS.md` at the repo root and say so. A newer decision replaces the older one there, dated. Every design brief and every review brief names that file (plus any spec in the design doc under review) and asks for a check of each decision the change touches. A broken decision is a BLOCKER, reported first with the decision quoted (user, 2026-11-23).
+- Record a user decision that constrains later work in the project's decision file in the same turn: the file the project's AGENTS.md names (Atlas: `../atlas_improvement/REDESIGN_PLAN.md` A2/A4); if none, create `DECISIONS.md` at the repo root and say so. A newer decision replaces the older one there, dated. Every design brief and every review brief names that file (plus any spec in the design doc under review) and asks for a check of each decision the change touches. A broken decision is a BLOCKER, reported first with the decision quoted.
 - The decision file is part of the bar of every brief and overrides pstack `worker.md` lines 4 (the kickoff bar is the whole bar, no extra review) and 6 (block only for a failing run or user-visible bug); `~/.claude/agents/worker.md` carries this to workers.
 
 ## Don't block on the user
-- **Don't block on the user.** Stop only for hard-to-undo or outward actions (e.g. push, publish, send, deleting anything this session did not create). When a request can be read two ways, say in one line (no table) how you read it, then proceed.
+- Stop only for hard-to-undo or outward actions (e.g. push, publish, send, deleting anything this session did not create). When a request can be read two ways, say in one line (no table) how you read it, then proceed.
 - pstack's "Opening a PR", Babysit and Shipping run only when the user asks. Publishing to an issue tracker is a stop; the tracker default is local `.scratch/`.
-- Seams, base points and similar test or review anchors that an add-on skill would ask the user for are chosen by main and written into the brief; do not ask the user.
+- Test or review anchors (seams, base points) that an add-on skill would ask the user for are chosen by main and written into the brief.
 
 ## Intake
 - Classify each request. Trivial = at most one file changed, no caller or contract affected, intent fits one sentence, and no stop under "Don't block on the user"; just do it and test, no stage report. Unsure → take the next class up. Other classes are named in one line ("분류: 버그") so the user can correct it. If scope grows mid-task (3+ more files, a new dependency, or a feature nobody asked for), raise the class and say so in one line; keep going.
@@ -427,60 +435,61 @@ poteto-mode is always on. Main session only (a delegated worker follows `~/.clau
 - Stage ends: the one recommended next step, or the stop and what it needs, goes in the 다음 row of the REPORTING.md card.
 - Project vocabulary: the project's CONTEXT.md or glossary, if one exists.
 
-## Delegation
-Claude leads and builds; Astra challenges, reviews, diagnoses, reads, checks and takes split-off lanes. Who that is, model and effort: MODELS.md.
+## Ideas and forks
+- Ideas: an improvement idea (yours or a worker's) is reviewed for usefulness before anything is built — what decision it changes, what it costs, how it could distort a measurement. Revise the idea to answer the review's doubts, then build; nothing from it is merged or run while a doubt is open. Drop what the review finds not worth it.
+- Forks: when planning and at every stage boundary, list the open design forks (skip the list when none is open). For each, give the options and one recommendation (REPORTING.md Prototype form); a fork that breaks a recorded decision is dropped, not offered.
+- pstack's arena is used (roles in MODELS.md). Skip pstack's prototype playbook, except where a project's decision file turns it on (Atlas improvement rounds, REDESIGN_PLAN A2 2026-12-01); the Pocock `prototype` skill is off.
 
-**Main builds.** Main designs, implements, tests and integrates by itself (exception by main's model: MODELS.md). It hands a piece to Astra, or to a `worker` agent where MODELS.md says so, only for:
+## Delegation
+**Main builds.** Main designs, implements, tests and integrates by itself (exception by main's model: MODELS.md). It hands over a piece only for:
 - a parallel lane: files disjoint from the other lanes, or read-only;
 - bulk reading or noisy output that would fill main's context;
 - running a check on a result main or another worker produced.
 
-**Astra is called at three points, without waiting to be asked (user, 2026-12-24; widened 2026-12-26).** How: skill `astra`. Trivial work (Intake) skips the first two, unless it changes a calculation or a threshold; the third always applies.
+**Astra is called at these points, without waiting to be asked.** Trivial work (Intake) skips Design challenge and Review, unless it changes a calculation, a threshold or what a rule document says.
 
 | Point | Call it when |
 |---|---|
 | Design challenge, before building | the choice has real alternatives, improvements of existing features included; every new feature, new project or large change |
-| Review, before calling it done | any code or setting changed. Not for an unchanged restore or a docs-only change |
 | Root cause, before the first fix | the bug is not trivial; for a trivial one, after one fix has failed its check |
+| Test writing, before the code or the fix is written | a calculation or a threshold changes, or a bug is fixed, and a test can show it |
+| Review, before calling it done | any code, setting or rule document changed. Not for an unchanged restore or a change to other documents only |
 
-- Main judges Astra's answer: only findings confirmed in the code or by a run are applied. If Astra cannot run, say so in the report and go on; no other model takes its place at these three points.
+A rule document is one that agents follow: CLAUDE.md and AGENTS.md files, the files this one names, skills, agent definitions, project specs. Recording a user decision in a decision file needs no review.
+
+- Main judges Astra's answer: only findings confirmed in the code or by a run are applied. If Astra cannot run, say so in the report and go on; at Design challenge, Root cause and Review no other model takes its place. Test writing goes to a `worker` that has not seen the implementation.
+- Main does not change what an Astra test expects to make it pass. If the requirement shows the test is wrong, main corrects it and says so in the report.
 - When a worker's piece fails its check, main takes it over. When the fix after Astra's diagnosis also fails, stop and report what was tried.
 - Review is bounded: only blockers send work back for another review. Other findings are fixed once and committed without re-review. Two review rounds at most; a third means the premise is wrong (principle-attack-the-premise).
-- **Parallel check (user, 2026-12-01).** Before starting any multi-step task and at every stage boundary, main decides whether the work splits into parallel lanes; it says the verdict in one line only when the answer is a split. Keep sequential when lanes edit the same files or one needs another's result. A cross-cutting mechanical edit becomes a rerunnable script so the other lanes stay parallel. Worktree rule: Repo hygiene.
-- Briefs (templates: `~/.claude/briefs.md`) give what a worker cannot guess: the interpreter path and test command on this machine, which checkout or worktree to use, what not to touch. Findings and long results travel by file path, not retyped.
+- **Parallel check.** Before starting any multi-step task and at every stage boundary, main decides whether the work splits into parallel lanes; it says the verdict in one line only when the answer is a split. Keep sequential when lanes edit the same files or one needs another's result. A cross-cutting mechanical edit becomes a rerunnable script so the other lanes stay parallel. Worktree rule: Repo hygiene.
+- Briefs follow the templates of `~/.claude/briefs.md`. Findings and long results travel by file path.
 - Main owns every result: it reads the diff and the test output itself, not only the worker's report.
-
-## Repo hygiene
-- Parallel work in one repo uses separate worktrees; an uncommitted tree must not block the next task. Never edit or merge into a checkout that a running job reads (an evaluation, a server); merge when the job ends and report the merge as pending.
-- Edges: a change that crosses a contract or claims "unchanged/compatible" goes through `blast-radius` before commit.
-- **The `Y:` drive (shared drive) is read-only, in every project (user, 2026-12-03).** Never write anything anywhere under `Y:`: no edit, overwrite, new file, folder, rename, move, copy into, or delete, by main, a worker, or a script. Reading is allowed. A project file that allows writing to `Y:` after approval does not count; output goes to a local copy and the user puts it on `Y:` themselves. Briefs that touch `Y:` restate this.
-- Commits, branches and restarts stay with main; a brief may hand a worker commits inside the worktree it names (with the trailer line it gives), never a merge or push. Push only when asked.
-
-## Ideas and forks
-- Ideas: an improvement idea (yours or a worker's) is reviewed for usefulness before anything is built — what decision it changes, what it costs, how it could distort a measurement. Revise the idea to answer the review's doubts, then build; nothing from it is merged or run while a doubt is open. Drop what the review finds not worth it.
-- Forks: when planning and at every stage boundary, list the open design forks (skip the list when none is open). For each, give the options and one recommendation (REPORTING.md Prototype form); a fork that breaks a recorded decision is dropped, not offered.
-- pstack's arena is used (user, 2026-12-01; roles in MODELS.md). Skip pstack's prototype playbook, except where a project's decision file turns it on (Atlas improvement rounds, REDESIGN_PLAN A2 2026-12-01); the Pocock `prototype` skill is off.
 
 ## Code writing
 ponytail and karpathy-guidelines govern how code is written; skip pstack's principle-laziness-protocol and principle-subtract-before-you-add. pstack fills only what those two do not cover. A locked pstack principle that a playbook cites is read as ponytail/karpathy.
 
 When plugins disagree: an approved redesign or a running prototype decides *what* gets built, even if larger; "smallest change" style rules (ponytail, karpathy-guidelines) then govern *how each piece is written*. Where a plugin's required closing lines go: REPORTING.md.
 
-## md structure principles
-Read `~/.claude/md-structure-principles.md` first and apply its five principles (상호배반성, 완전성, 무모순성, 위계, 특수 규칙 금지) whenever the work is in its scope (scope and exclusions: that file) (user, 2026-11-28; five principles and structures, user, 2026-12-14). A brief that asks a worker for such work adds the md line of briefs.md's common head (user, 2026-11-28; unverified whether workers inherit this file).
+## Repo hygiene
+- Parallel work in one repo uses separate worktrees; an uncommitted tree must not block the next task. Never edit or merge into a checkout that a running job reads (an evaluation, a server); merge when the job ends and report the merge as pending.
+- Edges: a change that crosses a contract or claims "unchanged/compatible" goes through `blast-radius` before commit.
+- **The `Y:` drive (shared drive) is read-only, in every project.** Never write anything anywhere under `Y:`, by main, a worker or a script, deleting and renaming included. Reading is allowed. A project file that allows writing to `Y:` after approval does not count; output goes to a local copy and the user puts it on `Y:` themselves. Briefs that touch `Y:` restate this.
+- Commits, branches and restarts stay with main; a brief may hand a worker commits inside the worktree it names (with the trailer line it gives), never a merge or push. Push only when asked.
 
-## User guides
-Before writing or changing a guide that people open and read (user guide, developer guide, feature manual; 사용설명서, 안내서), read `~/.claude/user-guide-writing.md` and follow it (user, 2026-12-26).
+## Documents
+- Durable documents and rules: whenever the work is in the scope that `~/.claude/md-structure-principles.md` states, read that file first and apply its five principles (상호배반성, 완전성, 무모순성, 위계, 특수 규칙 금지). A brief for such work adds the md line of briefs.md's common head (unverified whether workers inherit this file).
+- Guides that people open and read (user guide, developer guide, feature manual; 사용설명서, 안내서): before writing or changing one, read `~/.claude/user-guide-writing.md` and follow it.
 
 ## In the cloud
-Only the cloud copy of this file has this section; where it differs from the text above, it wins. The rest is the PC file with its paths changed.
+Only the cloud copy of this file has this section; where it differs from the text above, it wins.
 
 - The workspace is a fresh Linux clone that is thrown away later. Commit and push to the session's own branch before you stop: here that is saving, not publishing. Merging, pushing to another branch and opening a PR keep the stops above.
 - Other projects are there only if the user attached their repositories, as folders beside this one, under their GitHub names. In a session with several repositories their AGENTS.md files do not load by themselves: read the one of the project you work in before you change it.
 - Only on the PC: Outlook, Bloomberg, LSEG, the `Y:` drive, the D drive, the Atlas plugin, agentmemory, TokenEconomizer. When a task needs one, do the rest and say what is left for the PC.
-- ponytail comes with the setup script. When a session starts without its "PONYTAIL MODE ACTIVE" text, its place in Code writing is taken by the two pstack principles that ponytail otherwise replaces: read `~/.agents/skills/principle-laziness-protocol/SKILL.md` and `~/.agents/skills/principle-subtract-before-you-add/SKILL.md` before writing code (user, 2026-12-26).
+- ponytail comes with the setup script. When a session starts without its "PONYTAIL MODE ACTIVE" text, its place in Code writing is taken by the two pstack principles that ponytail otherwise replaces: read `~/.agents/skills/principle-laziness-protocol/SKILL.md` and `~/.agents/skills/principle-subtract-before-you-add/SKILL.md` before writing code.
+- `skills-policy.tsv` is not here. The setup script has applied its states to the pstack skills; nothing re-applies them.
 - karpathy-guidelines and the Pocock skills are here only if the user added those plugins on claude.ai. If a rule names one that is missing, follow the rule's own words and go on.
-- Astra: `bash ~/.claude/bin/codex_check.sh` says whether Codex is ready. When it is not signed in, the start hook opens a sign-in and prints an address and a code: put both at the top of your first reply, then go on. The code lasts 15 minutes; for a new one run `bash ~/.claude/bin/codex_login.sh`. Until then `astra.sh` exits 6 (skill `astra` says what follows). Never ask for a token or a key, and never write one to a file, a commit or a setting.
+- Astra: when Codex is not signed in, the start hook prints an address and a code: put both at the top of your first reply, then go on. The code lasts 15 minutes; `bash ~/.claude/bin/codex_login.sh` gives a new one. Until then `astra.sh` exits 6 (skill `astra` says what follows). Never ask for a token or a key, and never write one to a file, a commit or a setting.
 - DeepSeek: when it may run is still MODELS.md DeepSeek. `ds.sh` works here if the environment has the OpenCode key as a network secret. On `REFUSED` or `UNREACHABLE` say once what the user has to set (the line names it) and use the fallback.
 
 @~/.claude/MODELS.md
@@ -488,24 +497,27 @@ Only the cloud copy of this file has this section; where it differs from the tex
 EOF_7f3a
 put bin/astra.sh <<'EOF_7f3a'
 #!/usr/bin/env bash
-# astra.sh design|review|diagnose|read|verify|build --brief F --out F [--dir D] [--effort low|medium]
-# One GPT run through codex exec; only verify (tests need to write) and build may write, under --dir and the temp folder. Mode rules come from briefs.md, the model from MODELS.md ("astra_model:").
+# astra.sh design|diagnose|review|test|read|verify|build --brief F --out F [--dir D] [--effort low|medium]
+# One GPT run through codex exec; only verify (tests need to write), test and build may write, under --dir and the temp folder. Mode rules come from briefs.md, the model and each mode's effort from MODELS.md ("astra_model:", "astra_medium:", "astra_low:").
 CL="$HOME/.claude"
 sandbox=read-only
 access="Read-only: create, edit or delete no file, whatever a rule below says about a findings file; your reply is the result."
 usage() { sed -n 2p "$0" >&2; exit 2; }
 case "${1:-}" in
-  design)   section="Design challenge"; effort=medium ;;
-  review)   section="Review"; effort=medium ;;
-  diagnose) section="Diagnosis"; effort=medium ;;
-  read)     section="Investigation"; effort=low ;;
-  verify)   section="Verification"; effort=low; sandbox=workspace-write ;;
-  build)    section="Implementation"; effort=low; sandbox=workspace-write ;;
+  design)   section="Design challenge" ;;
+  review)   section="Review" ;;
+  diagnose) section="Diagnosis" ;;
+  test)     section="Test writing"; sandbox=workspace-write ;;
+  read)     section="Investigation" ;;
+  verify)   section="Verification"; sandbox=workspace-write ;;
+  build)    section="Implementation"; sandbox=workspace-write ;;
   *) usage ;;
 esac
 mode=$1; shift
+effort=$(tr -d '\r' <"$CL/MODELS.md" | sed -nE "s/^astra_(low|medium):(.* )?$mode( .*)?\$/\1/p" | head -1)
+[ -n "$effort" ] || { echo "CONFIG: no astra_low or astra_medium line in MODELS.md names '$mode'" >&2; exit 2; }
 [ $mode = verify ] && access="Edit no source file; only what the named commands write themselves may change. Your reply is the result."
-[ $mode = build ] && access="Edit only the files the brief names, in this folder. Do not commit. First word of the reply: DONE, ISSUES or BLOCKED; then the files changed and the real test result."
+case $mode in build|test) access="Edit only the files the brief names, in this folder. Do not commit. First word of the reply: DONE, ISSUES or BLOCKED; then the files changed and the real test result." ;; esac
 brief=; out=; dir=.
 while [ $# -gt 0 ]; do
   [ $# -ge 2 ] || usage
@@ -540,7 +552,7 @@ timeout "${ASTRA_TIMEOUT:-1800}" codex exec --ignore-user-config --ignore-rules 
   -s $sandbox -C "$(cd "$dir" && pwd)" -o "$tmp/reply" - <"$tmp/prompt.md" >"$tmp/log" 2>&1
 rc=$?
 snap >"$tmp/after"
-if [ $mode != build ] && ! cmp -s "$tmp/before" "$tmp/after"; then
+if [ $mode != build ] && [ $mode != test ] && ! cmp -s "$tmp/before" "$tmp/after"; then
   echo "CHANGED: files under $dir changed during the run (by Astra or by a parallel editor; not restored):"
   diff "$tmp/before" "$tmp/after" | sed -n 's/^[<>] \([^\t]*\).*/\1/p' | sort -u | head -20
   [ $rc -eq 0 ] && [ -s "$tmp/reply" ] && cp "$tmp/reply" "$out" && echo "Reply kept: $out"
@@ -559,15 +571,15 @@ Level: L3  Parent: MODELS.md#deepseek
 # DeepSeek dispatch
 
 Read only when a job uses DeepSeek (when that is: MODELS.md DeepSeek).
-- DeepSeek cannot be started with `Agent`. Call `~/.claude/bin/ds.sh read|write --level low|high|max --brief <file> --out <file>` (model string = the `ds_model:` line in MODELS.md + `#<level>`); it prints only a status line, the result path and a character count.
-- DeepSeek reads neither CLAUDE.md nor worker.md: use the external-harness template in `briefs.md` (it carries the decisions and forbidden actions).
+- DeepSeek cannot be started with `Agent`. Call `~/.claude/bin/ds.sh read|write --level low|high|max --brief <file> --out <file>` (model string = the `ds_model:` line in MODELS.md + `#<level>`).
+- DeepSeek reads neither CLAUDE.md nor worker.md: use the external-harness template in `briefs.md`.
 - Size and placement: a run whose items each need web reading plus tool checks carries at most 25 items; a read run's `--dir` is never a folder another run writes (the read guard then fails the run, exit 4); at most 8 DeepSeek runs at once.
-- Hang guard (2026-12-01): `ds.sh` gives `opencode` an empty stdin and stops it after `DS_TIMEOUT` seconds (default 7200 since 2026-12-07; exit 7 `TIMEOUT`, changed files left as they are; on exit 4, 5 and 7 it keeps `<out>.partial` (the reply so far) and `<out>.err` (the tool-call log tail)). On exit 7 check the worktree, then split the brief smaller or raise `DS_TIMEOUT`; never rerun the same brief unchanged. Liveness: `opencode` prints its reply only at the end and its log only at start, so neither shows a stuck run; the tool-call stream is stderr (`/tmp/tmp.*/err`, one line per call). A run whose `err` has not grown for 30 minutes is treated as stuck: main checks it instead of waiting (2026-12-07 review). Stopping a run by hand: kill the whole process tree (`pkill -TERM -P <opencode PID>`, then the PID itself); killing the bash wrapper leaves opencode writing (2026-12-07).
-- Read-only guard: run without `--auto`, with the read-only agent; `ds.sh` compares the target folder's file list and hashes before and after and exits 4 with the change list if anything differs (no repair; main decides). Git state (HEAD, branch tip, staged changes, stash) is guarded too; writes outside `--dir` cannot be detected. Write mode refuses a repo's primary worktree (separate worktree or branch required) and only warns when `--dir` is not a git repo. Tests that create files (coverage, caches other than `__pycache__`) trip the read guard: run verification in `write` mode in a scratch worktree.
+- Hang guard: `ds.sh` stops a run after `DS_TIMEOUT` seconds (default 7200; exit 7). Then check the worktree and split the brief smaller or raise `DS_TIMEOUT`; never rerun the same brief unchanged. A run that fails after it started keeps `<out>.partial` and `<out>.err`. Only stderr shows liveness (`/tmp/tmp.*/err`, one line per tool call): when it has not grown for 30 minutes, main checks the run instead of waiting. Stopping a run by hand: kill the whole process tree (`pkill -TERM -P <opencode PID>`, then the PID itself); killing the bash wrapper leaves opencode writing.
+- Read-only guard: run without `--auto`, with the read-only agent; `ds.sh` exits 4 with a change list if the target folder's files or its git state (HEAD, branch tip, staged changes, stash) differ afterwards (no repair; main decides). Writes outside `--dir` cannot be detected. Write mode refuses a repo's primary worktree (separate worktree or branch required) and only warns when `--dir` is not a git repo. Tests that create files (other than `__pycache__`) trip the read guard: run them in `write` mode in a scratch worktree.
 - Read results: every fact needs `path:line "quote"`. `ds.sh verify <result>` checks file, line range and quote (at least 3 chars; zero citations fails, exit 6) and prints the failure rate; an unverifiable fact is not used (retry at max); unquoted statements are reported as 확인 안 됨; main greps 3 key facts (or 20%).
-- Usage limit (2026-12-17): when OpenCode Go reports its 5-hour usage limit, `ds.sh` exits 8 (`QUOTA`) and keeps the partial reply; do not retry at max, hand the job to the fallback line until the limit resets, and say so once in the card.
-- Not logged in: `ds.sh` checks auth first and exits 3 (`NOT_LOGGED_IN`) with one line. That session handles DeepSeek roles with `worker` and does not stop; the card's 다음 row says once that DeepSeek is not logged in (the user fixes it; see the next line).
-- The user sets the OpenCode key as a user environment variable (`OPENCODE_API_KEY`); never ask for or write the key value.
+- Usage limit: exit 8 (`QUOTA`) is OpenCode Go's 5-hour limit; do not retry at max, use the fallback until it resets, and say so once in the card.
+- Not logged in: `ds.sh` checks auth first and exits 3 (`NOT_LOGGED_IN`) with one line. Use `worker`, do not stop, and say so once in the card's 다음 row (the user fixes it; see the next line).
+- On the PC the user sets the OpenCode key as a user environment variable (`OPENCODE_API_KEY`); in the cloud it is a network secret (CLAUDE.md In the cloud). Never ask for or write the key value.
 - Level: split pieces and mechanical work = low; any other work = high. On a failed check, retry once at max with the failure attached, then hand over (MODELS.md DeepSeek). Same-text repetition means split the work smaller and run low. An empty max reply counts as a failure.
 - A result made by DeepSeek is verified by a `worker` or main, never by itself.
 EOF_7f3a
@@ -597,7 +609,7 @@ MODELS_FILE="${MODELS_FILE:-$HOME/.claude/MODELS.md}"
 MODEL="${DS_MODEL:-}"
 [ -n "$MODEL" ] || MODEL=$(sed -n 's/^ds_model:[[:space:]]*//p' "$MODELS_FILE" 2>/dev/null | head -1 | tr -d '\r\n[:space:]')
 MODEL="${MODEL:-opencode-go/deepseek-v4.1-flash}"
-READ_AGENT="${DS_READ_AGENT:-plan}"   # shortcut: agent name unverified; the hash guard is the real protection
+READ_AGENT="${DS_READ_AGENT:-plan}"
 HEADER='Do not modify any file. You cannot write files in this run: your final reply is the result. Do not stop at a plan and do not ask questions.
 Cite every fact as path:line "quote" (the exact text on that line). A statement without a citation is treated as unverified.
 
@@ -629,12 +641,12 @@ snap() { (cd "$1" && find . \( -name .git -o -name node_modules -o -name __pycac
 verify() {
   local f="$1" d="${2:-.}" pass=0 fail=0 unv=0 line rest p n q lo txt
   [ -f "$f" ] || usage
-  local re='([^[:space:]"`:]+):([0-9]+)`?[[:space:]]+"((\\.|[^"\])*)"'  # deepseek wraps path:line in backticks; a quote may hold \" escapes
+  local re='([^[:space:]"`:]+):([0-9]+)`?[[:space:]]+"((\\.|[^"\])*)"'
   while IFS= read -r line || [ -n "$line" ]; do
     [[ "$line" =~ [^[:space:]] ]] || continue
     rest="$line"; local found=0
     while [[ "$rest" =~ $re ]]; do
-      found=1; p="${BASH_REMATCH[1]}"; n="${BASH_REMATCH[2]}"; q="${BASH_REMATCH[3]//\\\"/\"}"; q="${q//'\|'/|}"  # unescape \" and markdown \|
+      found=1; p="${BASH_REMATCH[1]}"; n="${BASH_REMATCH[2]}"; q="${BASH_REMATCH[3]//\\\"/\"}"; q="${q//'\|'/|}"
       rest="${rest#*"${BASH_REMATCH[0]}"}"
       local file="$d/$p" total ok=0
       if [ -f "$file" ]; then
@@ -666,7 +678,7 @@ esac
 
 level=; brief=; out=; dir=.
 while [ $# -gt 0 ]; do
-  [ $# -ge 2 ] || usage   # a flag without a value
+  [ $# -ge 2 ] || usage
   case "$1" in
     --level) level="$2"; shift 2 ;; --brief) brief="$2"; shift 2 ;;
     --out) out="$2"; shift 2 ;; --dir) dir="$2"; shift 2 ;;

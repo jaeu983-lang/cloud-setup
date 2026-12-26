@@ -51,13 +51,7 @@ def files():
         ('"$(cygpath -w "$tmp/reply")"', '"$tmp/reply"')])
     out["deepseek.md"] = linux(swap(read(PC / "deepseek.md"), [
         ("`%TEMP%/tmp.*/err`", "`/tmp/tmp.*/err`"),
-        ("(`taskkill /T /F` on the opencode PID)", "(`pkill -TERM -P <opencode PID>`, then the PID itself)"),
-        # history and measurements stay in pc/: the text to paste is near its limit
-        (" Cause found 2026-11-30: `opencode run` waits forever on an open stdin, which a background shell can hand it; three runs sat 6 hours with no output.", ""),
-        (" (2026-12-07, measured: a lane makes about 120-170 tool calls per hour; 50 web-read items with tool checks ran past 3600 s)", ""),
-        (" (13 at once hit 22-45 rate-limit retries each)", ""),
-        (" The read guard now hashes HEAD, the branch tip, staged changes and stash only, so another worktree's commit or a `git status` index refresh no longer trips it, and `__pycache__` is ignored.", ""),
-        ("Git state (HEAD, index, refs) is guarded too;", "Git state (HEAD, branch tip, staged changes, stash) is guarded too;")]))
+        ("(`taskkill /T /F` on the opencode PID)", "(`pkill -TERM -P <opencode PID>`, then the PID itself)")]))
     out["bin/codex_login.sh"] = read(ONLY / "bin/codex_login.sh")
     ds = read(PC / "bin/ds.sh")
     registry = ds[ds.index("  # a user env var set after"):ds.index('  if [ -n "${OPENCODE_API_KEY:-}" ]; then echo')]
@@ -76,6 +70,7 @@ fi
 if [ $rc -ne 0 ] || [ ! -s""")])
     for name in ("bin/ds.sh", "bin/astra.sh", "bin/codex_login.sh"):              # the text to paste is near its limit: the code comments stay in pc/
         text = re.sub(r"(?m)^ *# (?!Rules$|Brief$).*\n", "", out[name])
+        text = re.sub(r"(?m)(?<=\S) {2,}# .*$", "", text)
         out[name] = "#!/usr/bin/env bash\n" + "".join(l + "\n" for l in out[name].split("\n")[1:3]) + text.split("\n", 1)[1]
     out["bin/codex_check.sh"] = swap(read(ONLY / "bin/codex_check.sh"), [("CODEX_VERSION", CODEX)])
     out["bin/session_start.sh"] = read(ONLY / "bin/session_start.sh")
@@ -97,7 +92,7 @@ def build():
     locked = [r[0] for r in rows if r[1] == "pstack" and r[2] != "invocable"]
     put = "\n".join(f'put {name} <<\'{MARK}\'\n{text.rstrip()}\n{MARK}' for name, text in files().items())
     text = f'''#!/bin/bash
-# Setup script of the cloud environment: the user's own Claude Code settings for every repository opened there, and the Codex and OpenCode CLIs.
+# Setup script of the cloud environment: Claude Code settings for every repository, and the Codex and OpenCode CLIs.
 # Built by build_setup.py in the cloud-setup repository; change the files there, not this text. It holds no key and no sign-in.
 # Whatever fails here, the session still starts. Log: ~/.claude/setup.log
 C="$HOME/.claude"; S="$HOME/.agents/skills"
@@ -105,7 +100,7 @@ mkdir -p "$C" "$S" "$C/skills"
 put() {{ mkdir -p "$(dirname "$C/$1")"; cat > "$C/$1"; }}
 
 codex_cli() {{ npm install -g --no-fund --no-audit @openai/codex@{CODEX} >/dev/null 2>&1 && echo "codex: ok" || echo "codex: FAILED"; }}
-# npm fetches four builds of 270 MB for one machine; the one in use is copied to bin/, so the rest can go.
+# npm fetches four builds of 270 MB; only the one copied to bin/ is used.
 opencode_cli() {{
   npm install -g --no-fund --no-audit @opencode/cli@{OPENCODE} >/dev/null 2>&1; rm -rf "$(npm root -g)/@opencode/cli/node_modules"
   opencode --version >/dev/null 2>&1 && echo "opencode: ok" || echo "opencode: FAILED"
