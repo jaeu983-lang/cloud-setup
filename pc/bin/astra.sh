@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# astra.sh design|review|diagnose --brief F --out F [--dir D] [--effort medium|high|xhigh]
+# One read-only GPT consult through codex exec. Mode rules come from briefs.md, the model from MODELS.md ("astra_model:").
+# Exit: 0 ok, 2 usage/config, 4 files under --dir changed during the run, 5 call failed or empty reply, 7 timeout (ASTRA_TIMEOUT, default 1800 s).
+CL="$HOME/.claude"
+usage() { sed -n 2p "$0" >&2; exit 2; }
+case "${1:-}" in
+  design)   section="Design challenge"; effort=high ;;
+  review)   section="Review"; effort=medium ;;
+  diagnose) section="Diagnosis"; effort=high ;;
+  *) usage ;;
+esac
+mode=$1; shift
+brief=; out=; dir=.
+while [ $# -gt 0 ]; do
+  [ $# -ge 2 ] || usage
+  case "$1" in --brief) brief=$2 ;; --out) out=$2 ;; --dir) dir=$2 ;; --effort) effort=$2 ;; *) usage ;; esac
+  shift 2
+done
+case "$effort" in medium|high|xhigh) ;; *) usage ;; esac
+[ -s "$brief" ] && [ -n "$out" ] && [ -d "$dir" ] || usage
+model=$(sed -n 's/^astra_model:[[:space:]]*//p' "$CL/MODELS.md" | head -1 | tr -d '\r[:space:]')
+rules=$(awk -v s="## $section" '{sub(/\r$/,"")} $0==s{f=1;next} /^## /{f=0} f&&/^```/{c=!c;next} f&&!c' "$CL/briefs.md")
+[ -n "$model" ] && [ -n "$rules" ] || { echo "CONFIG: astra_model in MODELS.md or section '$section' in briefs.md is missing" >&2; exit 2; }
+
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+{ cat <<H
+You are a worker called by an outer orchestrator, in $mode mode. Answer only this brief, in English. Do not load workflow skills (pstack), start other agents or call claude.
+Read-only: create, edit or delete no file, whatever a rule below says about a findings file; your reply is the result. Read with shell commands. Git needs: git -c safe.directory='*' ...
+Never print secrets. Nobody answers questions: state the assumption you made.
+
+# Rules
+$rules
+
+# Brief
+H
+cat "$brief"; } >"$tmp/prompt.md"
+
+# The Windows sandbox follows folder ACLs, so read-only still allows writes where "Authenticated Users" may modify
+# (measured 2026-12-24; most project folders here). The snapshot detects a write, it does not prevent one.
+# shortcut: size+mtime under --dir only; hashing or a throwaway copy if this ever proves too weak.
+snap() { (cd "$dir" && find . \( -name .git -o -name node_modules -o -name __pycache__ -o -name .venv \) -prune -o -type f -printf '%p\t%s\t%T@\n' | sort; git rev-parse HEAD 2>/dev/null; git diff --cached --raw 2>/dev/null); }
+snap >"$tmp/before"
+# --ignore-user-config, --disable apps: no MCP servers or mail/drive/GitHub connectors, which the sandbox does not cover.
+timeout "${ASTRA_TIMEOUT:-1800}" codex exec --ignore-user-config --ignore-rules --disable apps --no-subagents --ephemeral --skip-git-repo-check \
+  -m "$model" -c model_reasoning_effort="$effort" -c approval_policy=never -c windows.sandbox=elevated -c web_search=disabled \
+  -s read-only -C "$(cygpath -w "$(cd "$dir" && pwd)")" -o "$(cygpath -w "$tmp/reply")" - <"$tmp/prompt.md" >"$tmp/log" 2>&1
+rc=$?
+snap >"$tmp/after"
+if ! cmp -s "$tmp/before" "$tmp/after"; then
+  echo "CHANGED: files under $dir changed during the run (by Astra or by a parallel editor; not restored):"
+  diff "$tmp/before" "$tmp/after" | sed -n 's/^[<>] \([^\t]*\).*/\1/p' | sort -u | head -20
+  [ $rc -eq 0 ] && [ -s "$tmp/reply" ] && cp "$tmp/reply" "$out" && echo "Reply kept: $out"
+  exit 4
+fi
+[ $rc -eq 124 ] && { echo "TIMEOUT after ${ASTRA_TIMEOUT:-1800}s ($mode, $effort)"; exit 7; }
+if [ $rc -ne 0 ] || [ ! -s "$tmp/reply" ] || grep -qiE '^(warning|error): .*rerout' "$tmp/log"; then
+  echo "FAILED rc=$rc ($model $effort). Do not switch models; tell the user. Log tail:"; tail -c 600 "$tmp/log"; exit 5
+fi
+cp "$tmp/reply" "$out" || { echo "FAILED: cannot write $out"; exit 5; }
+echo "OK $model $effort -> $out ($(wc -m <"$out") chars)"

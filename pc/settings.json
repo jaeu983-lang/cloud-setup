@@ -1,0 +1,108 @@
+{
+  "effortLevel": "low",
+  "modelSettings": {
+    "claude-opus-5-6": { "effortLevel": "low" },
+    "claude-sonnet-5-6": { "effortLevel": "low" }
+  },
+  "env": {
+    "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "1000000"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/.claude/bin/session_start.sh",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\user\\.claude\\ponytail-statusline.ps1\""
+  },
+  "enabledPlugins": {
+    "deep-refactor@agile-skills": true,
+    "ponytail@ponytail": true,
+    "andrej-karpathy-skills@karpathy-skills": true,
+    "agentmemory@agentmemory": true,
+    "understand-anything@understand-anything": true,
+    "mattpocock-skills@claude-plugins-official": true,
+    "tokeneconomizer@tokeneconomizer": true,
+    "atlas@atlas": true,
+    "codex@openai-codex": true
+  },
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/anthropics/claude-plugins-official.git"
+      }
+    },
+    "agile-skills": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/cedricfarinazzo/agile-skills.git"
+      }
+    },
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "karpathy-skills": {
+      "source": {
+        "source": "github",
+        "repo": "forrestchang/andrej-karpathy-skills"
+      }
+    },
+    "agentmemory": {
+      "source": {
+        "source": "github",
+        "repo": "rohitg00/agentmemory"
+      }
+    },
+    "understand-anything": {
+      "source": {
+        "source": "github",
+        "repo": "Lum1104/Understand-Anything"
+      }
+    },
+    "tokeneconomizer": {
+      "source": {
+        "source": "directory",
+        "path": "C:\\Users\\user\\.claude\\plugins-src\\TokenEconomizer"
+      }
+    },
+    "atlas": {
+      "source": {
+        "source": "directory",
+        "path": "C:\\Users\\user\\AppData\\Local\\atlas\\marketplace\\Claude"
+      }
+    },
+    "openai-codex": {
+      "source": {
+        "source": "github",
+        "repo": "openai/codex-plugin-cc"
+      }
+    }
+  },
+  "autoCompactWindow": 400000,
+  "pluginConfigs": {
+    "ponytail@ponytail": {
+      "options": {
+        "ledger": true,
+        "sendNames": true
+      }
+    }
+  },
+  "autoUpdatesChannel": "latest",
+  "skipWorkflowUsageWarning": true,
+  "theme": "dark",
+  "agentPushNotifEnabled": true
+}
