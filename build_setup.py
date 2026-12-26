@@ -12,7 +12,7 @@ CODEX, OPENCODE = "0.180.0", "2.6.7"
 PONYTAIL = "4b36f09c2754e7663f93afe1ee8b79b684e59356"      # v5.4.0, its hooks read before it was taken: read them again before a newer one
 LIMIT = 64 * 1024                                       # the environment form takes a file up to 64 KB
 SECRET = re.compile(r"sk-[\w-]{20}|AKIA[0-9A-Z]{16}|gh[pousr]_\w{30}|github_pat_\w{30}|PRIVATE KEY|[\w.+-]+@[\w-]+\.[a-z]{2}")
-MARK = "END_OF_FILE_7f3a"
+MARK = "EOF_7f3a"
 
 
 def swap(text, pairs):
@@ -51,7 +51,14 @@ def files():
         ('"$(cygpath -w "$tmp/reply")"', '"$tmp/reply"')])
     out["deepseek.md"] = linux(swap(read(PC / "deepseek.md"), [
         ("`%TEMP%/tmp.*/err`", "`/tmp/tmp.*/err`"),
-        ("(`taskkill /T /F` on the opencode PID)", "(`pkill -TERM -P <opencode PID>`, then the PID itself)")]))
+        ("(`taskkill /T /F` on the opencode PID)", "(`pkill -TERM -P <opencode PID>`, then the PID itself)"),
+        # history and measurements stay in pc/: the text to paste is near its limit
+        (" Cause found 2026-11-30: `opencode run` waits forever on an open stdin, which a background shell can hand it; three runs sat 6 hours with no output.", ""),
+        (" (2026-12-07, measured: a lane makes about 120-170 tool calls per hour; 50 web-read items with tool checks ran past 3600 s)", ""),
+        (" (13 at once hit 22-45 rate-limit retries each)", ""),
+        (" The read guard now hashes HEAD, the branch tip, staged changes and stash only, so another worktree's commit or a `git status` index refresh no longer trips it, and `__pycache__` is ignored.", ""),
+        ("Git state (HEAD, index, refs) is guarded too;", "Git state (HEAD, branch tip, staged changes, stash) is guarded too;")]))
+    out["bin/codex_login.sh"] = read(ONLY / "bin/codex_login.sh")
     ds = read(PC / "bin/ds.sh")
     registry = ds[ds.index("  # a user env var set after"):ds.index('  if [ -n "${OPENCODE_API_KEY:-}" ]; then echo')]
     out["bin/ds.sh"] = swap(ds, [
@@ -67,8 +74,9 @@ def files():
   keep; exit 3
 fi
 if [ $rc -ne 0 ] || [ ! -s""")])
-    head, body = out["bin/ds.sh"].split("\n\n", 1)          # the text to paste is near its limit: the comments below the usage lines stay in pc/
-    out["bin/ds.sh"] = head + "\n\n" + re.sub(r"(?m)^ *# .*\n", "", body)
+    for name in ("bin/ds.sh", "bin/astra.sh", "bin/codex_login.sh"):              # the text to paste is near its limit: the code comments stay in pc/
+        text = re.sub(r"(?m)^ *# (?!Rules$|Brief$).*\n", "", out[name])
+        out[name] = "#!/usr/bin/env bash\n" + "".join(l + "\n" for l in out[name].split("\n")[1:3]) + text.split("\n", 1)[1]
     out["bin/codex_check.sh"] = swap(read(ONLY / "bin/codex_check.sh"), [("CODEX_VERSION", CODEX)])
     out["bin/session_start.sh"] = read(ONLY / "bin/session_start.sh")
     kept = {k: v for k, v in json.loads(read(PC / "settings.json")).items() if k in ("effortLevel", "modelSettings", "autoCompactWindow")}
@@ -76,7 +84,7 @@ if [ $rc -ne 0 ] || [ ! -s""")])
     # A session with several repositories starts above them and loads none of their hooks, so Kairos is started from here. With Kairos alone its own hook does it.
     kairos = {"type": "command", "command": 'K="$CLAUDE_PROJECT_DIR/kairos/cloud/start.sh"; [ ! -f "$K" ] || bash "$K"', "timeout": 120}
     out["setup-settings.json"] = json.dumps({**kept, "hooks": {"SessionStart": [
-        {"matcher": "startup|clear|compact", "hooks": [hook]}, {"matcher": "startup|resume|clear|compact", "hooks": [kairos]}]}}, indent=2) + "\n"
+        {"matcher": "startup|clear|compact", "hooks": [hook]}, {"matcher": "startup|resume|clear|compact", "hooks": [kairos]}]}}, separators=(",", ":")) + "\n"
     return out
 
 

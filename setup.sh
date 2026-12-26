@@ -36,41 +36,40 @@ ponytail() {
     echo off > "$C/.ponytail-band" && : > "$C/.ponytail-statusline-nudged" && echo "ponytail: ok" || echo "ponytail: FAILED"
 }
 
-put MODELS.md <<'END_OF_FILE_7f3a'
+put MODELS.md <<'EOF_7f3a'
 Level: L2  Parent: CLAUDE.md#precedence
 
 # Model assignment
 
 Owner of every model name and effort level. Other files cite roles, not models. When each role is called: CLAUDE.md Delegation.
 
-**Opus and Sonnet always run at low effort; GPT means only `gpt-6.3-astra` (user, 2026-12-24).** This replaces every older effort value for them, including those in project files and skills. Only the user changes it. Enforced in `settings.json` `modelSettings` (one line per model version; newer models ignore the top-level `effortLevel`) and in `agents/worker.md`.
+**Opus always runs at low effort; GPT means only `gpt-6.3-astra` (user, 2026-12-24), at low or medium, never higher; Astra low takes every former Sonnet role (user, 2026-12-26).** This replaces every older effort value for them, including those in project files and skills. Only the user changes it. Enforced in `settings.json` `modelSettings` (one line per model version; newer models ignore the top-level `effortLevel`) and in `agents/worker.md`.
 
 ## Who does what
 
 | Role | Who | How it runs |
 |---|---|---|
 | Lead: requirements, design, implementation, integration, final verdict | main session (the user's choice of model; opus by default) | directly |
-| Parallel lane, bulk reading, running a check | sonnet low | `Agent`, type `worker` |
-| Same, when the piece needs judgment | opus low | `Agent`, type `worker`, `model: opus` |
+| Bulk reading, running a check, parallel lane | Astra low | skill `astra`: `read`, `verify`, `build` |
+| Same, when the piece needs judgment, the network or Claude's tools, or Astra cannot run | opus low | `Agent`, type `worker` |
 | Quick search for where something is | haiku | `Agent`, type `Explore` |
-| Design challenge, review, root cause | Astra | skill `astra` |
+| Design challenge, review, root cause | Astra medium | skill `astra`: `design`, `review`, `diagnose` |
 
-fable runs only when the user names it. If main itself is fable, implementation goes to `worker` on opus.
+fable and sonnet run only when the user names them. If main itself is fable, implementation goes to `worker` on opus.
 
 ## Astra
 astra_model: gpt-6.3-astra
-- Effort: design challenge and root cause high; review medium, or high for risky code (spending or caps, gate verdicts, statistics, isolation, secrets, permissions, concurrency, data loss).
-- Astra only reads and answers. The Codex plugin's `/codex:rescue` command and `codex-rescue` agent can write and pin no model, so they run only when the user calls them.
+- `astra.sh` sets the effort by mode and refuses anything above medium. Only `build` may edit, in its own worktree; main reviews that diff, and a `review` of it is a fresh call. The Codex plugin's `/codex:rescue` command and `codex-rescue` agent can write and pin no model, so they run only when the user calls them.
 
 ## pstack and Pocock role lines
 pstack slugs (`claude-opus-5-5-...`) are not accepted by `Agent`; read each line as below. Do not run setup-pstack (it would delete lines it does not know).
 
 | Line | Read as |
 |---|---|
-| `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose` | main; `worker` for a lane that is split off |
-| `swarm workers`, `investigation`, verification | `worker`; never verified by the worker that produced it |
-| `interrogate reviewers`, `arena runners` | one each of opus low, sonnet low, Astra high (it answers in its reply; main runs its repros and applies its patch) |
-| `arena cross-judge pool` | Astra high in a fresh call, candidates labelled without model names; main picks |
+| `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose` | main; a split-off lane as in the table above |
+| `swarm workers`, `investigation`, verification | Astra low; never verified by the call or worker that produced it |
+| `interrogate reviewers`, `arena runners` | opus low and Astra medium (it answers in its reply; main runs its repros and applies its patch) |
+| `arena cross-judge pool` | Astra medium in a fresh call, candidates labelled without model names; main picks |
 | Pocock skills | the line of the playbook they run in; conversational ones run in main |
 
 ## The user names a model
@@ -79,8 +78,8 @@ A model the user names for a task ("Opus가 검증", "Fable이 검토") is used 
 ## DeepSeek
 ds_model: opencode-go/deepseek-v4.1-flash
 Not a default role (2026-12-24). It runs only where the user or a project's own file names DeepSeek or `ds.sh`; dispatch rules: `~/.claude/deepseek.md`. If it is unavailable or fails twice, `worker` takes the job.
-END_OF_FILE_7f3a
-put REPORTING.md <<'END_OF_FILE_7f3a'
+EOF_7f3a
+put REPORTING.md <<'EOF_7f3a'
 Level: L2  Parent: CLAUDE.md#precedence
 
 # Reporting
@@ -109,13 +108,13 @@ Rules for every form:
 - A status request ("남은 일", "현재 상황"): the sentence says what waits on the user, or that nothing does; then the Kanban table. A failed or unverified item is marked 실패 or 확인 안 됨 in its cell; nothing that waits on the user sits under 완료.
 
 Worker → main reports are not tables (form: agents/worker.md).
-END_OF_FILE_7f3a
-put briefs.md <<'END_OF_FILE_7f3a'
+EOF_7f3a
+put briefs.md <<'EOF_7f3a'
 Level: L2  Parent: CLAUDE.md#precedence
 
 # Kickoff templates
 
-Main fills the `<...>` fields. Models and effort: MODELS.md, not written here. Agent calls use type `worker`, whose standing rules and report form are in `~/.claude/agents/worker.md`; with any other agent type the kickoff's first line is `Read ~/.claude/agents/worker.md before anything else.` Every Agent kickoff starts with the common head below. The Review, Design challenge and Diagnosis rules are also what `bin/astra.sh` sends to Astra, which reads the headings by name. Language: CLAUDE.md Language.
+Main fills the `<...>` fields. Models and effort: MODELS.md, not written here. Agent calls use type `worker`, whose standing rules and report form are in `~/.claude/agents/worker.md`; with any other agent type the kickoff's first line is `Read ~/.claude/agents/worker.md before anything else.` Every Agent kickoff starts with the common head below. The Investigation, Implementation, Verification, Review, Design challenge and Diagnosis rules are also what `bin/astra.sh` sends to Astra, which reads the headings by name. Language: CLAUDE.md Language.
 
 ## Common head (first lines of every Agent template)
 ```
@@ -126,7 +125,7 @@ Decisions that apply (quote each): <list>
 ```
 Add to the head when the job writes or reviews durable md files: `Read ~/.claude/md-structure-principles.md first; tag findings by its five principles.`
 
-## Investigation (read-only)
+## Investigation
 ```
 <head>
 Task: answer <question>. Paths: <paths>. Shape of answer: <exact shape>. Results file (the only file you may write): <path>
@@ -137,7 +136,7 @@ Task: answer <question>. Paths: <paths>. Shape of answer: <exact shape>. Results
 - Bash only to read (git status/diff/log, listing, read-only scripts the brief names); no commits, no test suites, no network. Writing the named results file is required even if a general note says not to write report files. Use the given interpreter; if a tool is missing, check the repo docs once and report what you tried.
 - A list goes in the file; the report gives the path and counts.
 
-## Implementation (`feature, refactoring`, `bug-fix`)
+## Implementation
 ```
 <head>
 Task: <change>. Files you may edit: <list>. Done means: <tests/outputs>.
@@ -211,8 +210,8 @@ Finish with: first word DONE / ISSUES / BLOCKED, then one line per fact, under 1
 ```
 Main generates this per call from the live decision file; no stored copy.
 Size and placement of external-harness runs: the dispatch file MODELS.md names.
-END_OF_FILE_7f3a
-put md-structure-principles.md <<'END_OF_FILE_7f3a'
+EOF_7f3a
+put md-structure-principles.md <<'EOF_7f3a'
 Level: L2  Parent: CLAUDE.md#md-structure-principles
 
 # Structure principles for md files
@@ -266,12 +265,12 @@ Findings list in Korean (CLAUDE.md Language): property tag (상호배반성 / �
 
 - The tests are partly judgment. A script can find citations and duplicates by text; whether two sentences mean the same, or whether a case is truly uncovered, needs a reader.
 - Do not add structure to a document that is short and has one purpose; the principles guard against rot in large or growing sets of mds.
-END_OF_FILE_7f3a
-put agents/worker.md <<'END_OF_FILE_7f3a'
+EOF_7f3a
+put agents/worker.md <<'EOF_7f3a'
 ---
 name: worker
-description: Delegated piece of a larger job, run in its own context. A parallel implementation lane on disjoint files, bulk reading or fact finding, or running a check on someone else's result. Not for work main can finish directly. Pass model opus when the piece needs judgment.
-model: sonnet
+description: Delegated piece of a larger job, run in its own context. A parallel lane, bulk reading or a check that needs judgment, the network or Claude's tools, or that Astra could not run (otherwise: skill astra). Not for work main can finish directly.
+model: opus
 effort: low
 ---
 Read ~/.agents/skills/poteto-mode/worker.md before anything else. The decision file your brief names is part of your bar and beats lines 4 and 6 of that file: a broken decision is a BLOCKER, not a note.
@@ -286,11 +285,11 @@ Report in English, outcome first, one line per fact, under 200 words. No narrati
 - DONE: all asked, named tests pass
 - ISSUES: finished, but something fails or is unverified (say what)
 - BLOCKED: stopped (say on what)
-END_OF_FILE_7f3a
-put skills/astra/SKILL.md <<'END_OF_FILE_7f3a'
+EOF_7f3a
+put skills/astra/SKILL.md <<'EOF_7f3a'
 ---
 name: astra
-description: Get a second opinion from GPT Astra. Use before building a design that has real alternatives, to review a finished non-trivial change or result, and to find a root cause after a failed fix. Also when the user says Astra, GPT or Codex should challenge, review or diagnose something.
+description: Hand work to GPT Astra: a second opinion, or bulk reading, a check, a parallel lane. Use before building a design that has real alternatives, to review a finished non-trivial change or result, to find a root cause before fixing a non-trivial bug, and for reading, checking or a split-off lane that needs no judgment. Also when the user says Astra, GPT or Codex should challenge, review or diagnose something.
 ---
 When to call: `~/.claude/CLAUDE.md`, Delegation. Model and effort: `~/.claude/MODELS.md`.
 
@@ -299,16 +298,17 @@ When to call: `~/.claude/CLAUDE.md`, Delegation. Model and effort: `~/.claude/MO
    - Scope: files, diff command or base commit. Say which files hold private data so the reply does not quote them.
    - Decisions that apply, quoted, or the decision file's path.
    - design: the chosen design and the alternatives dropped. review: the test command and its result. diagnose: the symptom, how to reproduce it, what was tried and what happened.
+   - read, verify, build: fill the matching template of `~/.claude/briefs.md` (Investigation, Verification, Implementation).
    - Do not write your own suspicion or verdict. An independent view is the point.
-2. Run it in the background (high effort takes minutes) and keep working on what does not depend on it, outside `--dir`:
-   `bash ~/.claude/bin/astra.sh design|review|diagnose --dir <project> --brief <file> --out <file>`
-   Add `--effort high` to a review of risky code (list: MODELS.md).
+2. Run it in the background (it takes minutes) and keep working on what does not depend on it, outside `--dir`:
+   `bash ~/.claude/bin/astra.sh design|review|diagnose|read|verify|build --dir <project> --brief <file> --out <file>`
+   `build` and `verify` can write under `--dir` but have no network and cannot commit: give `build` its own worktree, one per lane, then read the diff, test and commit it yourself.
 3. Read the reply and check each finding against the code or by a run. Apply only confirmed ones. A full redesign proposal becomes a fork for the user, not an edit.
 4. Tell the user in one line what Astra changed, or that nothing survived the check.
 
-Exit codes: 4 = files changed during the run, so check who changed them before going on. 5 or 7 = no usable answer. Do not switch to another model. Say in the report that the Astra step did not run, then continue.
-END_OF_FILE_7f3a
-put user-guide-writing.md <<'END_OF_FILE_7f3a'
+Exit codes: 4 = files changed during a run other than `build`, so check who changed them (a test's own output is fine). 5, 6 or 7 = no usable answer: read, verify and build go to `worker`; for the other three use no other model, say in the report that the step did not run, and continue. A stopped `build` leaves its edits in the worktree.
+EOF_7f3a
+put user-guide-writing.md <<'EOF_7f3a'
 Level: L2  Parent: CLAUDE.md#user-guides
 
 # 사용설명서 쓰는 법
@@ -390,8 +390,8 @@ Level: L2  Parent: CLAUDE.md#user-guides
 2. 기능을 바꾸면 같은 작업에서 설명서도 고치고 5절을 다시 돌린다. PDF가 있으면 다시 만들 일도 PC에 남긴다.
 3. 사용자가 한 줄을 짚으면 같은 꼴의 줄을 모두 고친다.
 4. 되풀이될 지적은 주인에게 적는다. 모든 설명서에 맞으면 `guide_artifact_kit`, 한 프로젝트에만 맞으면 그 프로젝트의 글쓰기 파일이다.
-END_OF_FILE_7f3a
-put CLAUDE.md <<'END_OF_FILE_7f3a'
+EOF_7f3a
+put CLAUDE.md <<'EOF_7f3a'
 # How to work
 
 Level: L1 (entry, loaded every session). This file owns how main works: precedence, entry, language, decisions, stops, intake, delegation policy, repo hygiene, ideas and forks, code writing, md structure principles trigger. Each other file owns one topic, cites this file as its parent, and ranks as Precedence says: REPORTING.md (reports to the user; imported), MODELS.md (roles, models, effort; imported), agents/worker.md (standing worker rules and worker report form), briefs.md (kickoff templates), md-structure-principles.md (structure principles and review method), user-guide-writing.md (how to write a user guide).
@@ -428,22 +428,22 @@ poteto-mode is always on. Main session only (a delegated worker follows `~/.clau
 - Project vocabulary: the project's CONTEXT.md or glossary, if one exists.
 
 ## Delegation
-Claude leads and builds; Astra challenges, reviews and diagnoses. Who that is, model and effort: MODELS.md.
+Claude leads and builds; Astra challenges, reviews, diagnoses, reads, checks and takes split-off lanes. Who that is, model and effort: MODELS.md.
 
-**Main builds.** Main designs, implements, tests and integrates by itself (exception by main's model: MODELS.md). It hands a piece to a `worker` agent only for:
+**Main builds.** Main designs, implements, tests and integrates by itself (exception by main's model: MODELS.md). It hands a piece to Astra, or to a `worker` agent where MODELS.md says so, only for:
 - a parallel lane: files disjoint from the other lanes, or read-only;
 - bulk reading or noisy output that would fill main's context;
 - running a check on a result main or another worker produced.
 
-**Astra is called at three points, without waiting to be asked (user, 2026-12-24).** How: skill `astra`. Trivial work (Intake) skips the first two, unless it changes a calculation or a threshold; the third always applies.
+**Astra is called at three points, without waiting to be asked (user, 2026-12-24; widened 2026-12-26).** How: skill `astra`. Trivial work (Intake) skips the first two, unless it changes a calculation or a threshold; the third always applies.
 
 | Point | Call it when |
 |---|---|
-| Design challenge, before building | the choice has real alternatives and is costly to reverse: structure, contract, data shape, statistical method, threshold, gate; every new feature, new project or large change |
-| Review, before calling it done | behavior, a calculation or a number others rely on changed. Not for an unchanged restore or a docs-only change |
-| Root cause, before the second fix | one fix has failed its check, or the cause is still unproven after reproducing the problem |
+| Design challenge, before building | the choice has real alternatives, improvements of existing features included; every new feature, new project or large change |
+| Review, before calling it done | any code or setting changed. Not for an unchanged restore or a docs-only change |
+| Root cause, before the first fix | the bug is not trivial; for a trivial one, after one fix has failed its check |
 
-- Main judges Astra's answer: only findings confirmed in the code or by a run are applied. If Astra cannot run, say so in the report and go on; no other model takes its place.
+- Main judges Astra's answer: only findings confirmed in the code or by a run are applied. If Astra cannot run, say so in the report and go on; no other model takes its place at these three points.
 - When a worker's piece fails its check, main takes it over. When the fix after Astra's diagnosis also fails, stop and report what was tried.
 - Review is bounded: only blockers send work back for another review. Other findings are fixed once and committed without re-review. Two review rounds at most; a third means the premise is wrong (principle-attack-the-premise).
 - **Parallel check (user, 2026-12-01).** Before starting any multi-step task and at every stage boundary, main decides whether the work splits into parallel lanes; it says the verdict in one line only when the answer is a split. Keep sequential when lanes edit the same files or one needs another's result. A cross-cutting mechanical edit becomes a rerunnable script so the other lanes stay parallel. Worktree rule: Repo hygiene.
@@ -480,33 +480,39 @@ Only the cloud copy of this file has this section; where it differs from the tex
 - Only on the PC: Outlook, Bloomberg, LSEG, the `Y:` drive, the D drive, the Atlas plugin, agentmemory, TokenEconomizer. When a task needs one, do the rest and say what is left for the PC.
 - ponytail comes with the setup script. When a session starts without its "PONYTAIL MODE ACTIVE" text, its place in Code writing is taken by the two pstack principles that ponytail otherwise replaces: read `~/.agents/skills/principle-laziness-protocol/SKILL.md` and `~/.agents/skills/principle-subtract-before-you-add/SKILL.md` before writing code (user, 2026-12-26).
 - karpathy-guidelines and the Pocock skills are here only if the user added those plugins on claude.ai. If a rule names one that is missing, follow the rule's own words and go on.
-- Astra: `bash ~/.claude/bin/codex_check.sh` says whether Codex is ready. When it is not signed in and a step calls for Astra, say in one line that the step waits for the sign-in and offer it once: run `codex login --device-auth` in the background, show the user the address and the code it prints, and let them finish it in their own browser. Without it, `astra.sh` exits 6: skip the step, say in the report which step did not run, and use no other model in its place. Never ask for a token or a key, and never write one to a file, a commit or a setting.
+- Astra: `bash ~/.claude/bin/codex_check.sh` says whether Codex is ready. When it is not signed in, the start hook opens a sign-in and prints an address and a code: put both at the top of your first reply, then go on. The code lasts 15 minutes; for a new one run `bash ~/.claude/bin/codex_login.sh`. Until then `astra.sh` exits 6 (skill `astra` says what follows). Never ask for a token or a key, and never write one to a file, a commit or a setting.
 - DeepSeek: when it may run is still MODELS.md DeepSeek. `ds.sh` works here if the environment has the OpenCode key as a network secret. On `REFUSED` or `UNREACHABLE` say once what the user has to set (the line names it) and use the fallback.
 
 @~/.claude/MODELS.md
 @~/.claude/REPORTING.md
-END_OF_FILE_7f3a
-put bin/astra.sh <<'END_OF_FILE_7f3a'
+EOF_7f3a
+put bin/astra.sh <<'EOF_7f3a'
 #!/usr/bin/env bash
-# astra.sh design|review|diagnose --brief F --out F [--dir D] [--effort medium|high|xhigh]
-# One read-only GPT consult through codex exec. Mode rules come from briefs.md, the model from MODELS.md ("astra_model:").
-# Exit: 0 ok, 2 usage/config, 4 files under --dir changed during the run, 5 call failed or empty reply, 6 Codex not ready here, 7 timeout (ASTRA_TIMEOUT, default 1800 s).
+# astra.sh design|review|diagnose|read|verify|build --brief F --out F [--dir D] [--effort low|medium]
+# One GPT run through codex exec; only verify (tests need to write) and build may write, under --dir and the temp folder. Mode rules come from briefs.md, the model from MODELS.md ("astra_model:").
 CL="$HOME/.claude"
+sandbox=read-only
+access="Read-only: create, edit or delete no file, whatever a rule below says about a findings file; your reply is the result."
 usage() { sed -n 2p "$0" >&2; exit 2; }
 case "${1:-}" in
-  design)   section="Design challenge"; effort=high ;;
+  design)   section="Design challenge"; effort=medium ;;
   review)   section="Review"; effort=medium ;;
-  diagnose) section="Diagnosis"; effort=high ;;
+  diagnose) section="Diagnosis"; effort=medium ;;
+  read)     section="Investigation"; effort=low ;;
+  verify)   section="Verification"; effort=low; sandbox=workspace-write ;;
+  build)    section="Implementation"; effort=low; sandbox=workspace-write ;;
   *) usage ;;
 esac
 mode=$1; shift
+[ $mode = verify ] && access="Edit no source file; only what the named commands write themselves may change. Your reply is the result."
+[ $mode = build ] && access="Edit only the files the brief names, in this folder. Do not commit. First word of the reply: DONE, ISSUES or BLOCKED; then the files changed and the real test result."
 brief=; out=; dir=.
 while [ $# -gt 0 ]; do
   [ $# -ge 2 ] || usage
   case "$1" in --brief) brief=$2 ;; --out) out=$2 ;; --dir) dir=$2 ;; --effort) effort=$2 ;; *) usage ;; esac
   shift 2
 done
-case "$effort" in medium|high|xhigh) ;; *) usage ;; esac
+case "$effort" in low|medium) ;; *) usage ;; esac
 [ -s "$brief" ] && [ -n "$out" ] && [ -d "$dir" ] || usage
 model=$(sed -n 's/^astra_model:[[:space:]]*//p' "$CL/MODELS.md" | head -1 | tr -d '\r[:space:]')
 rules=$(awk -v s="## $section" '{sub(/\r$/,"")} $0==s{f=1;next} /^## /{f=0} f&&/^```/{c=!c;next} f&&!c' "$CL/briefs.md")
@@ -517,7 +523,7 @@ bash "$CL/bin/codex_check.sh" || { echo "SKIPPED: the Astra step did not run. Go
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 { cat <<H
 You are a worker called by an outer orchestrator, in $mode mode. Answer only this brief, in English. Do not load workflow skills (pstack), start other agents or call claude.
-Read-only: create, edit or delete no file, whatever a rule below says about a findings file; your reply is the result. Read with shell commands. Git needs: git -c safe.directory='*' ...
+$access Read with shell commands. Git needs: git -c safe.directory='*' ...
 Never print secrets. Nobody answers questions: state the assumption you made.
 
 # Rules
@@ -527,18 +533,14 @@ $rules
 H
 cat "$brief"; } >"$tmp/prompt.md"
 
-# The Windows sandbox follows folder ACLs, so read-only still allows writes where "Authenticated Users" may modify
-# (measured 2026-12-24; most project folders here). The snapshot detects a write, it does not prevent one.
-# shortcut: size+mtime under --dir only; hashing or a throwaway copy if this ever proves too weak.
 snap() { (cd "$dir" && find . \( -name .git -o -name node_modules -o -name __pycache__ -o -name .venv \) -prune -o -type f -printf '%p\t%s\t%T@\n' | sort; git rev-parse HEAD 2>/dev/null; git diff --cached --raw 2>/dev/null); }
 snap >"$tmp/before"
-# --ignore-user-config, --disable apps: no MCP servers or mail/drive/GitHub connectors, which the sandbox does not cover.
 timeout "${ASTRA_TIMEOUT:-1800}" codex exec --ignore-user-config --ignore-rules --disable apps --no-subagents --ephemeral --skip-git-repo-check \
   -m "$model" -c model_reasoning_effort="$effort" -c approval_policy=never -c web_search=disabled \
-  -s read-only -C "$(cd "$dir" && pwd)" -o "$tmp/reply" - <"$tmp/prompt.md" >"$tmp/log" 2>&1
+  -s $sandbox -C "$(cd "$dir" && pwd)" -o "$tmp/reply" - <"$tmp/prompt.md" >"$tmp/log" 2>&1
 rc=$?
 snap >"$tmp/after"
-if ! cmp -s "$tmp/before" "$tmp/after"; then
+if [ $mode != build ] && ! cmp -s "$tmp/before" "$tmp/after"; then
   echo "CHANGED: files under $dir changed during the run (by Astra or by a parallel editor; not restored):"
   diff "$tmp/before" "$tmp/after" | sed -n 's/^[<>] \([^\t]*\).*/\1/p' | sort -u | head -20
   [ $rc -eq 0 ] && [ -s "$tmp/reply" ] && cp "$tmp/reply" "$out" && echo "Reply kept: $out"
@@ -550,8 +552,8 @@ if [ $rc -ne 0 ] || [ ! -s "$tmp/reply" ] || grep -qiE '^(warning|error): .*rero
 fi
 cp "$tmp/reply" "$out" || { echo "FAILED: cannot write $out"; exit 5; }
 echo "OK $model $effort -> $out ($(wc -m <"$out") chars)"
-END_OF_FILE_7f3a
-put deepseek.md <<'END_OF_FILE_7f3a'
+EOF_7f3a
+put deepseek.md <<'EOF_7f3a'
 Level: L3  Parent: MODELS.md#deepseek
 
 # DeepSeek dispatch
@@ -559,21 +561,38 @@ Level: L3  Parent: MODELS.md#deepseek
 Read only when a job uses DeepSeek (when that is: MODELS.md DeepSeek).
 - DeepSeek cannot be started with `Agent`. Call `~/.claude/bin/ds.sh read|write --level low|high|max --brief <file> --out <file>` (model string = the `ds_model:` line in MODELS.md + `#<level>`); it prints only a status line, the result path and a character count.
 - DeepSeek reads neither CLAUDE.md nor worker.md: use the external-harness template in `briefs.md` (it carries the decisions and forbidden actions).
-- Size and placement (2026-12-07, measured: a lane makes about 120-170 tool calls per hour; 50 web-read items with tool checks ran past 3600 s): a run whose items each need web reading plus tool checks carries at most 25 items; a read run's `--dir` is never a folder another run writes (the read guard then fails the run, exit 4); at most 8 DeepSeek runs at once (13 at once hit 22-45 rate-limit retries each).
-- Hang guard (2026-12-01): `ds.sh` gives `opencode` an empty stdin and stops it after `DS_TIMEOUT` seconds (default 7200 since 2026-12-07; exit 7 `TIMEOUT`, changed files left as they are; on exit 4, 5 and 7 it keeps `<out>.partial` (the reply so far) and `<out>.err` (the tool-call log tail)). Cause found 2026-11-30: `opencode run` waits forever on an open stdin, which a background shell can hand it; three runs sat 6 hours with no output. On exit 7 check the worktree, then split the brief smaller or raise `DS_TIMEOUT`; never rerun the same brief unchanged. Liveness: `opencode` prints its reply only at the end and its log only at start, so neither shows a stuck run; the tool-call stream is stderr (`/tmp/tmp.*/err`, one line per call). A run whose `err` has not grown for 30 minutes is treated as stuck: main checks it instead of waiting (2026-12-07 review). Stopping a run by hand: kill the whole process tree (`pkill -TERM -P <opencode PID>`, then the PID itself); killing the bash wrapper leaves opencode writing (2026-12-07).
-- Read-only guard: run without `--auto`, with the read-only agent; `ds.sh` compares the target folder's file list and hashes before and after and exits 4 with the change list if anything differs (no repair; main decides). Git state (HEAD, index, refs) is guarded too; writes outside `--dir` cannot be detected. Write mode refuses a repo's primary worktree (separate worktree or branch required) and only warns when `--dir` is not a git repo. Tests that create files (coverage, caches other than `__pycache__`) trip the read guard: run verification in `write` mode in a scratch worktree.
+- Size and placement: a run whose items each need web reading plus tool checks carries at most 25 items; a read run's `--dir` is never a folder another run writes (the read guard then fails the run, exit 4); at most 8 DeepSeek runs at once.
+- Hang guard (2026-12-01): `ds.sh` gives `opencode` an empty stdin and stops it after `DS_TIMEOUT` seconds (default 7200 since 2026-12-07; exit 7 `TIMEOUT`, changed files left as they are; on exit 4, 5 and 7 it keeps `<out>.partial` (the reply so far) and `<out>.err` (the tool-call log tail)). On exit 7 check the worktree, then split the brief smaller or raise `DS_TIMEOUT`; never rerun the same brief unchanged. Liveness: `opencode` prints its reply only at the end and its log only at start, so neither shows a stuck run; the tool-call stream is stderr (`/tmp/tmp.*/err`, one line per call). A run whose `err` has not grown for 30 minutes is treated as stuck: main checks it instead of waiting (2026-12-07 review). Stopping a run by hand: kill the whole process tree (`pkill -TERM -P <opencode PID>`, then the PID itself); killing the bash wrapper leaves opencode writing (2026-12-07).
+- Read-only guard: run without `--auto`, with the read-only agent; `ds.sh` compares the target folder's file list and hashes before and after and exits 4 with the change list if anything differs (no repair; main decides). Git state (HEAD, branch tip, staged changes, stash) is guarded too; writes outside `--dir` cannot be detected. Write mode refuses a repo's primary worktree (separate worktree or branch required) and only warns when `--dir` is not a git repo. Tests that create files (coverage, caches other than `__pycache__`) trip the read guard: run verification in `write` mode in a scratch worktree.
 - Read results: every fact needs `path:line "quote"`. `ds.sh verify <result>` checks file, line range and quote (at least 3 chars; zero citations fails, exit 6) and prints the failure rate; an unverifiable fact is not used (retry at max); unquoted statements are reported as 확인 안 됨; main greps 3 key facts (or 20%).
-- Usage limit (2026-12-17): when OpenCode Go reports its 5-hour usage limit, `ds.sh` exits 8 (`QUOTA`) and keeps the partial reply; do not retry at max, hand the job to the fallback line until the limit resets, and say so once in the card. The read guard now hashes HEAD, the branch tip, staged changes and stash only, so another worktree's commit or a `git status` index refresh no longer trips it, and `__pycache__` is ignored.
-- Not logged in: `ds.sh` checks auth first and exits 3 (`NOT_LOGGED_IN`) with one line. That session handles DeepSeek roles with sonnet and does not stop; the card's 다음 row says once that DeepSeek is not logged in (the user fixes it; see the next line).
+- Usage limit (2026-12-17): when OpenCode Go reports its 5-hour usage limit, `ds.sh` exits 8 (`QUOTA`) and keeps the partial reply; do not retry at max, hand the job to the fallback line until the limit resets, and say so once in the card.
+- Not logged in: `ds.sh` checks auth first and exits 3 (`NOT_LOGGED_IN`) with one line. That session handles DeepSeek roles with `worker` and does not stop; the card's 다음 row says once that DeepSeek is not logged in (the user fixes it; see the next line).
 - The user sets the OpenCode key as a user environment variable (`OPENCODE_API_KEY`); never ask for or write the key value.
 - Level: split pieces and mechanical work = low; any other work = high. On a failed check, retry once at max with the failure attached, then hand over (MODELS.md DeepSeek). Same-text repetition means split the work smaller and run low. An empty max reply counts as a failure.
 - A result made by DeepSeek is verified by a `worker` or main, never by itself.
-END_OF_FILE_7f3a
-put bin/ds.sh <<'END_OF_FILE_7f3a'
+EOF_7f3a
+put bin/codex_login.sh <<'EOF_7f3a'
+#!/usr/bin/env bash
+# Starts a Codex device sign-in that outlives this script and prints its address and code. The user finishes it in a browser.
+
+
+log="$HOME/.claude/codex_login.log"
+if ! pgrep -f "codex login --device-auth" >/dev/null; then
+  (umask 077; : >"$log")
+  setsid nohup timeout 900 codex login --device-auth >"$log" 2>&1 </dev/null &
+fi
+for _ in $(seq 16); do
+  text=$(sed 's/\x1b\[[0-9;]*m//g' "$log" 2>/dev/null)
+  url=$(grep -oE 'https://[^ ]+' <<<"$text" | head -1); code=$(grep -oE '\b[A-Z0-9]{4,5}-[A-Z0-9]{4,5}\b' <<<"$text" | head -1)
+  [ -n "$url" ] && [ -n "$code" ] && { echo "CODEX SIGN-IN: show the user this address and code first: $url  code $code (15 minutes)"; exit 0; }
+  sleep 0.5
+done
+echo "CODEX SIGN-IN: could not get a code. Log: $log"; exit 1
+EOF_7f3a
+put bin/ds.sh <<'EOF_7f3a'
 #!/usr/bin/env bash
 # ds.sh read|write --level low|high|max --brief F --out F [--dir D] | verify RESULT [--dir D] | auth
 # Exit: 0 ok, 2 usage, 3 NOT_LOGGED_IN, 4 read-only violation, 5 CLI failure/empty output, 6 verify failed, 7 timeout (DS_TIMEOUT seconds, default 7200) (fail>0, zero citations, or quote under 3 chars).
-# model name is owned by MODELS.md: env DS_MODEL, else its "ds_model:" line, else the constant below
 MODELS_FILE="${MODELS_FILE:-$HOME/.claude/MODELS.md}"
 MODEL="${DS_MODEL:-}"
 [ -n "$MODEL" ] || MODEL=$(sed -n 's/^ds_model:[[:space:]]*//p' "$MODELS_FILE" 2>/dev/null | head -1 | tr -d '\r\n[:space:]')
@@ -702,22 +721,15 @@ if [ $rc -ne 0 ] || [ ! -s "$tmp/out" ] || ! grep -q '[^[:space:]]' "$tmp/out"; 
 fi
 cp "$tmp/out" "$out"
 echo "OK $out $(wc -m <"$out") chars"
-END_OF_FILE_7f3a
-put bin/codex_check.sh <<'END_OF_FILE_7f3a'
+EOF_7f3a
+put bin/codex_check.sh <<'EOF_7f3a'
 #!/usr/bin/env bash
-# Can Codex be called here? Prints one line. codex_check.sh [--call]   --call also asks it one tiny question.
-# Exit: 0 ready, 1 not signed in, 2 not installed, 3 signed in but the call failed.
+# Can Codex be called here? Prints one line. Exit: 0 ready, 1 not signed in, 2 not installed.
 command -v codex >/dev/null || { echo "CODEX: not installed. Run: npm install -g @openai/codex@0.180.0"; exit 2; }
-codex login status >/dev/null 2>&1 || { echo "CODEX: not signed in. The user signs in once per new session: codex login --device-auth"; exit 1; }
-[ "${1:-}" = --call ] || { echo "CODEX: signed in"; exit 0; }
-model=$(sed -n 's/^astra_model:[[:space:]]*//p' "$HOME/.claude/MODELS.md" | head -1)
-if out=$(timeout 180 codex exec --ignore-user-config --ephemeral --skip-git-repo-check -m "$model" -s read-only "Reply with the word ready." </dev/null 2>&1); then
-  echo "CODEX: signed in, $model answered"
-else
-  echo "CODEX: signed in, but the call failed: $(tail -n 1 <<<"$out" | cut -c1-300)"; exit 3
-fi
-END_OF_FILE_7f3a
-put bin/session_start.sh <<'END_OF_FILE_7f3a'
+codex login status >/dev/null 2>&1 || { echo "CODEX: not signed in. The user signs in once per new session."; exit 1; }
+echo "CODEX: signed in"
+EOF_7f3a
+put bin/session_start.sh <<'EOF_7f3a'
 #!/usr/bin/env bash
 # User-level SessionStart hook in the cloud. The PC has its own, with parts that need Windows. stdout becomes session context.
 SKILL="$HOME/.agents/skills/poteto-mode/SKILL.md"
@@ -726,57 +738,22 @@ if [ -f "$SKILL" ]; then
 else
   echo "WARNING: poteto-mode SKILL.md not found at $SKILL; poteto mode is off in this session. Setup log: ~/.claude/setup.log"
 fi
-bash "$HOME/.claude/bin/codex_check.sh"
+bash "$HOME/.claude/bin/codex_check.sh" || [ $? -ne 1 ] || bash "$HOME/.claude/bin/codex_login.sh"
 exit 0
-END_OF_FILE_7f3a
-put setup-settings.json <<'END_OF_FILE_7f3a'
-{
-  "effortLevel": "low",
-  "modelSettings": {
-    "claude-opus-5-6": {
-      "effortLevel": "low"
-    },
-    "claude-sonnet-5-6": {
-      "effortLevel": "low"
-    }
-  },
-  "autoCompactWindow": 400000,
-  "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "startup|clear|compact",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/.claude/bin/session_start.sh",
-            "timeout": 15
-          }
-        ]
-      },
-      {
-        "matcher": "startup|resume|clear|compact",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "K=\"$CLAUDE_PROJECT_DIR/kairos/cloud/start.sh\"; [ ! -f \"$K\" ] || bash \"$K\"",
-            "timeout": 120
-          }
-        ]
-      }
-    ]
-  }
-}
-END_OF_FILE_7f3a
+EOF_7f3a
+put setup-settings.json <<'EOF_7f3a'
+{"effortLevel":"low","modelSettings":{"claude-opus-5-6":{"effortLevel":"low"},"claude-sonnet-5-6":{"effortLevel":"low"}},"autoCompactWindow":400000,"hooks":{"SessionStart":[{"matcher":"startup|clear|compact","hooks":[{"type":"command","command":"bash ~/.claude/bin/session_start.sh","timeout":15}]},{"matcher":"startup|resume|clear|compact","hooks":[{"type":"command","command":"K=\"$CLAUDE_PROJECT_DIR/kairos/cloud/start.sh\"; [ ! -f \"$K\" ] || bash \"$K\"","timeout":120}]}]}}
+EOF_7f3a
 
 # Settings that are already there stay; ours are added.
-settings() { python3 - "$C/settings.json" "$C/setup-settings.json" <<'END_OF_FILE_7f3a' && echo "settings: ok" || echo "settings: FAILED"
+settings() { python3 - "$C/settings.json" "$C/setup-settings.json" <<'EOF_7f3a' && echo "settings: ok" || echo "settings: FAILED"
 import json, os, sys
 old = json.load(open(sys.argv[1])) if os.path.exists(sys.argv[1]) else {}
 new = json.load(open(sys.argv[2]))
 starts = old.setdefault("hooks", {}).setdefault("SessionStart", [])
 starts += [h for h in new.pop("hooks")["SessionStart"] if h not in starts]
 json.dump({**new, **old}, open(sys.argv[1], "w"), indent=2)
-END_OF_FILE_7f3a
+EOF_7f3a
 }
 
 { { codex_cli; opencode_cli; } & pstack & { settings; ponytail; } & wait; echo "done"; } > "$C/setup.log" 2>&1

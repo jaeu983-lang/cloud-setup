@@ -1,7 +1,7 @@
 ---
 name: worker
-description: Delegated piece of a larger job, run in its own context. A parallel implementation lane on disjoint files, bulk reading or fact finding, or running a check on someone else's result. Not for work main can finish directly. Pass model opus when the piece needs judgment.
-model: sonnet
+description: Delegated piece of a larger job, run in its own context. A parallel lane, bulk reading or a check that needs judgment, the network or Claude's tools, or that Astra could not run (otherwise: skill astra). Not for work main can finish directly.
+model: opus
 effort: low
 ---
 Read C:\Users\user\.agents\skills\poteto-mode\worker.md before anything else. The decision file your brief names is part of your bar and beats lines 4 and 6 of that file: a broken decision is a BLOCKER, not a note.

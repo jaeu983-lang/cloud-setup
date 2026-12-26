@@ -4,34 +4,33 @@ Level: L2  Parent: CLAUDE.md#precedence
 
 Owner of every model name and effort level. Other files cite roles, not models. When each role is called: CLAUDE.md Delegation.
 
-**Opus and Sonnet always run at low effort; GPT means only `gpt-6.3-astra` (user, 2026-12-24).** This replaces every older effort value for them, including those in project files and skills. Only the user changes it. Enforced in `settings.json` `modelSettings` (one line per model version; newer models ignore the top-level `effortLevel`) and in `agents/worker.md`.
+**Opus always runs at low effort; GPT means only `gpt-6.3-astra` (user, 2026-12-24), at low or medium, never higher; Astra low takes every former Sonnet role (user, 2026-12-26).** This replaces every older effort value for them, including those in project files and skills. Only the user changes it. Enforced in `settings.json` `modelSettings` (one line per model version; newer models ignore the top-level `effortLevel`) and in `agents/worker.md`.
 
 ## Who does what
 
 | Role | Who | How it runs |
 |---|---|---|
 | Lead: requirements, design, implementation, integration, final verdict | main session (the user's choice of model; opus by default) | directly |
-| Parallel lane, bulk reading, running a check | sonnet low | `Agent`, type `worker` |
-| Same, when the piece needs judgment | opus low | `Agent`, type `worker`, `model: opus` |
+| Bulk reading, running a check, parallel lane | Astra low | skill `astra`: `read`, `verify`, `build` |
+| Same, when the piece needs judgment, the network or Claude's tools, or Astra cannot run | opus low | `Agent`, type `worker` |
 | Quick search for where something is | haiku | `Agent`, type `Explore` |
-| Design challenge, review, root cause | Astra | skill `astra` |
+| Design challenge, review, root cause | Astra medium | skill `astra`: `design`, `review`, `diagnose` |
 
-fable runs only when the user names it. If main itself is fable, implementation goes to `worker` on opus.
+fable and sonnet run only when the user names them. If main itself is fable, implementation goes to `worker` on opus.
 
 ## Astra
 astra_model: gpt-6.3-astra
-- Effort: design challenge and root cause high; review medium, or high for risky code (spending or caps, gate verdicts, statistics, isolation, secrets, permissions, concurrency, data loss).
-- Astra only reads and answers. The Codex plugin's `/codex:rescue` command and `codex-rescue` agent can write and pin no model, so they run only when the user calls them.
+- `astra.sh` sets the effort by mode and refuses anything above medium. Only `build` may edit, in its own worktree; main reviews that diff, and a `review` of it is a fresh call. The Codex plugin's `/codex:rescue` command and `codex-rescue` agent can write and pin no model, so they run only when the user calls them.
 
 ## pstack and Pocock role lines
 pstack slugs (`claude-opus-5-5-...`) are not accepted by `Agent`; read each line as below. Do not run setup-pstack (it would delete lines it does not know).
 
 | Line | Read as |
 |---|---|
-| `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose` | main; `worker` for a lane that is split off |
-| `swarm workers`, `investigation`, verification | `worker`; never verified by the worker that produced it |
-| `interrogate reviewers`, `arena runners` | one each of opus low, sonnet low, Astra high (it answers in its reply; main runs its repros and applies its patch) |
-| `arena cross-judge pool` | Astra high in a fresh call, candidates labelled without model names; main picks |
+| `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose` | main; a split-off lane as in the table above |
+| `swarm workers`, `investigation`, verification | Astra low; never verified by the call or worker that produced it |
+| `interrogate reviewers`, `arena runners` | opus low and Astra medium (it answers in its reply; main runs its repros and applies its patch) |
+| `arena cross-judge pool` | Astra medium in a fresh call, candidates labelled without model names; main picks |
 | Pocock skills | the line of the playbook they run in; conversational ones run in main |
 
 ## The user names a model

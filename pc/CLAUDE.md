@@ -34,22 +34,22 @@ poteto-mode is always on. Main session only (a delegated worker follows `~/.clau
 - Project vocabulary: the project's CONTEXT.md or glossary, if one exists.
 
 ## Delegation
-Claude leads and builds; Astra challenges, reviews and diagnoses. Who that is, model and effort: MODELS.md.
+Claude leads and builds; Astra challenges, reviews, diagnoses, reads, checks and takes split-off lanes. Who that is, model and effort: MODELS.md.
 
-**Main builds.** Main designs, implements, tests and integrates by itself (exception by main's model: MODELS.md). It hands a piece to a `worker` agent only for:
+**Main builds.** Main designs, implements, tests and integrates by itself (exception by main's model: MODELS.md). It hands a piece to Astra, or to a `worker` agent where MODELS.md says so, only for:
 - a parallel lane: files disjoint from the other lanes, or read-only;
 - bulk reading or noisy output that would fill main's context;
 - running a check on a result main or another worker produced.
 
-**Astra is called at three points, without waiting to be asked (user, 2026-12-24).** How: skill `astra`. Trivial work (Intake) skips the first two, unless it changes a calculation or a threshold; the third always applies.
+**Astra is called at three points, without waiting to be asked (user, 2026-12-24; widened 2026-12-26).** How: skill `astra`. Trivial work (Intake) skips the first two, unless it changes a calculation or a threshold; the third always applies.
 
 | Point | Call it when |
 |---|---|
-| Design challenge, before building | the choice has real alternatives and is costly to reverse: structure, contract, data shape, statistical method, threshold, gate; every new feature, new project or large change |
-| Review, before calling it done | behavior, a calculation or a number others rely on changed. Not for an unchanged restore or a docs-only change |
-| Root cause, before the second fix | one fix has failed its check, or the cause is still unproven after reproducing the problem |
+| Design challenge, before building | the choice has real alternatives, improvements of existing features included; every new feature, new project or large change |
+| Review, before calling it done | any code or setting changed. Not for an unchanged restore or a docs-only change |
+| Root cause, before the first fix | the bug is not trivial; for a trivial one, after one fix has failed its check |
 
-- Main judges Astra's answer: only findings confirmed in the code or by a run are applied. If Astra cannot run, say so in the report and go on; no other model takes its place.
+- Main judges Astra's answer: only findings confirmed in the code or by a run are applied. If Astra cannot run, say so in the report and go on; no other model takes its place at these three points.
 - When a worker's piece fails its check, main takes it over. When the fix after Astra's diagnosis also fails, stop and report what was tried.
 - Review is bounded: only blockers send work back for another review. Other findings are fixed once and committed without re-review. Two review rounds at most; a third means the premise is wrong (principle-attack-the-premise).
 - **Parallel check (user, 2026-12-01).** Before starting any multi-step task and at every stage boundary, main decides whether the work splits into parallel lanes; it says the verdict in one line only when the answer is a split. Keep sequential when lanes edit the same files or one needs another's result. A cross-cutting mechanical edit becomes a rerunnable script so the other lanes stay parallel. Worktree rule: Repo hygiene.

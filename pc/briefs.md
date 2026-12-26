@@ -2,7 +2,7 @@ Level: L2  Parent: CLAUDE.md#precedence
 
 # Kickoff templates
 
-Main fills the `<...>` fields. Models and effort: MODELS.md, not written here. Agent calls use type `worker`, whose standing rules and report form are in `~/.claude/agents/worker.md`; with any other agent type the kickoff's first line is `Read C:\Users\user\.claude\agents\worker.md before anything else.` Every Agent kickoff starts with the common head below. The Review, Design challenge and Diagnosis rules are also what `bin/astra.sh` sends to Astra, which reads the headings by name. Language: CLAUDE.md Language.
+Main fills the `<...>` fields. Models and effort: MODELS.md, not written here. Agent calls use type `worker`, whose standing rules and report form are in `~/.claude/agents/worker.md`; with any other agent type the kickoff's first line is `Read C:\Users\user\.claude\agents\worker.md before anything else.` Every Agent kickoff starts with the common head below. The Investigation, Implementation, Verification, Review, Design challenge and Diagnosis rules are also what `bin/astra.sh` sends to Astra, which reads the headings by name. Language: CLAUDE.md Language.
 
 ## Common head (first lines of every Agent template)
 ```
@@ -13,7 +13,7 @@ Decisions that apply (quote each): <list>
 ```
 Add to the head when the job writes or reviews durable md files: `Read C:\Users\user\.claude\md-structure-principles.md first; tag findings by its five principles.`
 
-## Investigation (read-only)
+## Investigation
 ```
 <head>
 Task: answer <question>. Paths: <paths>. Shape of answer: <exact shape>. Results file (the only file you may write): <path>
@@ -24,7 +24,7 @@ Task: answer <question>. Paths: <paths>. Shape of answer: <exact shape>. Results
 - Bash only to read (git status/diff/log, listing, read-only scripts the brief names); no commits, no test suites, no network. Writing the named results file is required even if a general note says not to write report files. Use the given interpreter; if a tool is missing, check the repo docs once and report what you tried.
 - A list goes in the file; the report gives the path and counts.
 
-## Implementation (`feature, refactoring`, `bug-fix`)
+## Implementation
 ```
 <head>
 Task: <change>. Files you may edit: <list>. Done means: <tests/outputs>.

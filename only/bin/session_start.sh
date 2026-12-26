@@ -6,5 +6,5 @@ if [ -f "$SKILL" ]; then
 else
   echo "WARNING: poteto-mode SKILL.md not found at $SKILL; poteto mode is off in this session. Setup log: ~/.claude/setup.log"
 fi
-bash "$HOME/.claude/bin/codex_check.sh"
+bash "$HOME/.claude/bin/codex_check.sh" || [ $? -ne 1 ] || bash "$HOME/.claude/bin/codex_login.sh"
 exit 0

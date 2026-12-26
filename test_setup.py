@@ -1,5 +1,6 @@
 """python -X utf8 test_setup.py"""
-import shutil, subprocess, unittest
+import os, shutil, subprocess, tempfile, unittest
+from pathlib import Path
 
 import build_setup
 
@@ -15,6 +16,45 @@ class Setup(unittest.TestCase):
             with self.subTest(name):
                 r = subprocess.run(["bash", "-n"], input=text.encode(), capture_output=True)
                 self.assertEqual(r.returncode, 0, r.stderr.decode())
+
+    @unittest.skipUnless(os.name == "posix", "the built scripts are for Linux")
+    def test_astra_and_sign_in_with_a_stand_in_codex(self):
+        with tempfile.TemporaryDirectory() as home:
+            home = Path(home)
+            for name, text in build_setup.files().items():
+                (home / ".claude" / name).parent.mkdir(parents=True, exist_ok=True)
+                (home / ".claude" / name).write_text(text, encoding="utf-8")
+            (home / "bin").mkdir()
+            (home / "work").mkdir()
+            (home / "brief").write_text("task")
+            fake = home / "bin/codex"
+            fake.write_text("""#!/bin/bash
+case "$1 $2" in
+  "login status") [ -e "$HOME/signed_in" ]; exit ;;
+  "login --device-auth") printf 'open \\033[94mhttps://auth.example/device\\033[0m\\ncode \\033[94mAB12-CD345\\033[0m\\n'; exit ;;
+esac
+echo "$*" > "$HOME/args"; cat > "$HOME/prompt"; echo x >> "$HOME/work/f"
+while [ $# -gt 0 ]; do [ "$1" = -o ] && echo reply > "$2"; shift; done
+""")
+            fake.chmod(0o755)
+            env = {**os.environ, "HOME": str(home), "PATH": f"{home}/bin:{os.environ['PATH']}"}
+            run = lambda script, *a: subprocess.run(["bash", home / ".claude/bin" / script, *a], env=env, capture_output=True, text=True, timeout=30)
+            astra = lambda mode, *a: run("astra.sh", mode, "--brief", home / "brief", "--out", home / "out", "--dir", home / "work", *a).returncode
+
+            start = run("session_start.sh").stdout
+            self.assertIn("https://auth.example/device  code AB12-CD345", start)
+            self.assertEqual(astra("read"), 6)
+            (home / "signed_in").touch()
+            self.assertNotIn("SIGN-IN", run("session_start.sh").stdout)
+
+            for mode, effort, sandbox, code in (("design", "medium", "read-only", 4), ("review", "medium", "read-only", 4), ("diagnose", "medium", "read-only", 4),
+                                                ("read", "low", "read-only", 4), ("verify", "low", "workspace-write", 4), ("build", "low", "workspace-write", 0)):
+                with self.subTest(mode):
+                    self.assertEqual(astra(mode), code)      # the stand-in always writes a file: only build may
+                    args = (home / "args").read_text()
+                    self.assertIn(f"model_reasoning_effort={effort} ", args)
+                    self.assertIn(f"-s {sandbox} ", args)
+            self.assertEqual(astra("review", "--effort", "high"), 2)
 
 
 if __name__ == "__main__":

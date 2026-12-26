@@ -1,23 +1,30 @@
 #!/usr/bin/env bash
-# astra.sh design|review|diagnose --brief F --out F [--dir D] [--effort medium|high|xhigh]
-# One read-only GPT consult through codex exec. Mode rules come from briefs.md, the model from MODELS.md ("astra_model:").
-# Exit: 0 ok, 2 usage/config, 4 files under --dir changed during the run, 5 call failed or empty reply, 7 timeout (ASTRA_TIMEOUT, default 1800 s).
+# astra.sh design|review|diagnose|read|verify|build --brief F --out F [--dir D] [--effort low|medium]
+# One GPT run through codex exec; only verify (tests need to write) and build may write, under --dir and the temp folder. Mode rules come from briefs.md, the model from MODELS.md ("astra_model:").
+# Exit: 0 ok, 2 usage/config, 4 files under --dir changed during a run other than build, 5 call failed or empty reply, 7 timeout (ASTRA_TIMEOUT, default 1800 s).
 CL="$HOME/.claude"
+sandbox=read-only
+access="Read-only: create, edit or delete no file, whatever a rule below says about a findings file; your reply is the result."
 usage() { sed -n 2p "$0" >&2; exit 2; }
 case "${1:-}" in
-  design)   section="Design challenge"; effort=high ;;
+  design)   section="Design challenge"; effort=medium ;;
   review)   section="Review"; effort=medium ;;
-  diagnose) section="Diagnosis"; effort=high ;;
+  diagnose) section="Diagnosis"; effort=medium ;;
+  read)     section="Investigation"; effort=low ;;
+  verify)   section="Verification"; effort=low; sandbox=workspace-write ;;
+  build)    section="Implementation"; effort=low; sandbox=workspace-write ;;
   *) usage ;;
 esac
 mode=$1; shift
+[ $mode = verify ] && access="Edit no source file; only what the named commands write themselves may change. Your reply is the result."
+[ $mode = build ] && access="Edit only the files the brief names, in this folder. Do not commit. First word of the reply: DONE, ISSUES or BLOCKED; then the files changed and the real test result."
 brief=; out=; dir=.
 while [ $# -gt 0 ]; do
   [ $# -ge 2 ] || usage
   case "$1" in --brief) brief=$2 ;; --out) out=$2 ;; --dir) dir=$2 ;; --effort) effort=$2 ;; *) usage ;; esac
   shift 2
 done
-case "$effort" in medium|high|xhigh) ;; *) usage ;; esac
+case "$effort" in low|medium) ;; *) usage ;; esac
 [ -s "$brief" ] && [ -n "$out" ] && [ -d "$dir" ] || usage
 model=$(sed -n 's/^astra_model:[[:space:]]*//p' "$CL/MODELS.md" | head -1 | tr -d '\r[:space:]')
 rules=$(awk -v s="## $section" '{sub(/\r$/,"")} $0==s{f=1;next} /^## /{f=0} f&&/^```/{c=!c;next} f&&!c' "$CL/briefs.md")
@@ -26,7 +33,7 @@ rules=$(awk -v s="## $section" '{sub(/\r$/,"")} $0==s{f=1;next} /^## /{f=0} f&&/
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 { cat <<H
 You are a worker called by an outer orchestrator, in $mode mode. Answer only this brief, in English. Do not load workflow skills (pstack), start other agents or call claude.
-Read-only: create, edit or delete no file, whatever a rule below says about a findings file; your reply is the result. Read with shell commands. Git needs: git -c safe.directory='*' ...
+$access Read with shell commands. Git needs: git -c safe.directory='*' ...
 Never print secrets. Nobody answers questions: state the assumption you made.
 
 # Rules
@@ -44,10 +51,10 @@ snap >"$tmp/before"
 # --ignore-user-config, --disable apps: no MCP servers or mail/drive/GitHub connectors, which the sandbox does not cover.
 timeout "${ASTRA_TIMEOUT:-1800}" codex exec --ignore-user-config --ignore-rules --disable apps --no-subagents --ephemeral --skip-git-repo-check \
   -m "$model" -c model_reasoning_effort="$effort" -c approval_policy=never -c windows.sandbox=elevated -c web_search=disabled \
-  -s read-only -C "$(cygpath -w "$(cd "$dir" && pwd)")" -o "$(cygpath -w "$tmp/reply")" - <"$tmp/prompt.md" >"$tmp/log" 2>&1
+  -s $sandbox -C "$(cygpath -w "$(cd "$dir" && pwd)")" -o "$(cygpath -w "$tmp/reply")" - <"$tmp/prompt.md" >"$tmp/log" 2>&1
 rc=$?
 snap >"$tmp/after"
-if ! cmp -s "$tmp/before" "$tmp/after"; then
+if [ $mode != build ] && ! cmp -s "$tmp/before" "$tmp/after"; then
   echo "CHANGED: files under $dir changed during the run (by Astra or by a parallel editor; not restored):"
   diff "$tmp/before" "$tmp/after" | sed -n 's/^[<>] \([^\t]*\).*/\1/p' | sort -u | head -20
   [ $rc -eq 0 ] && [ -s "$tmp/reply" ] && cp "$tmp/reply" "$out" && echo "Reply kept: $out"
