@@ -5,7 +5,10 @@
 | Claude Code | [setup.sh](setup.sh) | [기존 설정](#claude-code) |
 | Codex | [codex/setup.sh](codex/setup.sh) | [설치와 검증](codex/README.md) |
 
-두 파일은 각각 해당 환경에서만 사용한다.
+- **Claude Code 전용** — [build_setup.py](build_setup.py)가 [pc/CLAUDE.md](pc/CLAUDE.md), [pc/MODELS.md](pc/MODELS.md), [only/CLOUD.md](only/CLOUD.md) 등을 조합해 루트의 `setup.sh`를 만든다.
+- **Codex 전용** — [codex/build.py](codex/build.py)가 [진입 지침](codex/entry.md), [작업 원칙](codex/workflow.md), [Astra 점검](codex/astra.md)과 원본의 일부 규칙을 조합해 `codex/setup.sh`를 만든다. 설치 대상은 Codex의 AGENTS.md, config.toml, 사용자 스킬과 규칙이다.
+
+두 에이전트 모두 요청받은 환경의 빌더만 사용한다. 설치본을 직접 편집하거나 다른 환경에 붙여 넣지 않는다.
 
 ## Codex
 
