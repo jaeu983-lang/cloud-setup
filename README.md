@@ -1,5 +1,20 @@
 # cloud-setup
 
+| 환경 | 복사할 설치 파일 | 안내 |
+|---|---|---|
+| Claude Code | [setup.sh](setup.sh) | [기존 설정](#claude-code) |
+| Codex | [codex/setup.sh](codex/setup.sh) | [설치와 검증](codex/README.md) |
+
+두 파일은 각각 해당 환경에서만 사용한다.
+
+## Codex
+
+[Codex 환경 설정](https://chatgpt.com/codex/settings/environments)에서 대상 환경을 편집하고 수동 설정(Manual)의 Setup script에 Codex용 파일 전체를 넣는다. 기존 설치 절차는 보존한다. 저장 후 새 작업에서 확인한다.
+
+모델 선택기에서 GPT-6.3 Astra 지원을 먼저 확인한다. 기본은 Light(Low), 중요한 분석과 판단에만 Medium을 선택한다. 관리형 대화의 모델과 강도는 설치 파일만으로 자동 전환되지 않는다.
+
+## Claude Code
+
 Claude Code 클라우드 환경에 쓰는 전역 설정이다. 어느 저장소를 열든 적용된다.
 
 | 파일 | 담는 것 |
