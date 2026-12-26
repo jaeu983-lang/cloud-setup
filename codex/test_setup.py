@@ -100,7 +100,7 @@ class Setup(unittest.TestCase):
                                    timeout=20, check=True)
             prompt = str(json.loads(probe.stdout))
             self.assertIn("Codex 작업 원칙", prompt)
-            self.assertIn("설계 대안 선택 전", prompt)
+            self.assertIn("/astra/SKILL.md)", prompt)      # the CLI may list a skill without its description
 
 
 if __name__ == "__main__":

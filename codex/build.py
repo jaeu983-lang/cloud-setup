@@ -21,18 +21,17 @@ def build():
     if model not in entry:
         raise SystemExit("모델 지침이 다릅니다.")
     rules = originals["CLAUDE.md"]
-    intake = rules[rules.index("## Intake"):rules.index("## Delegation")]
-    ideas = rules[rules.index("## Ideas and forks"):rules.index("- pstack's arena")]
+    intake = rules[rules.index("## Intake"):rules.index("- pstack's arena")]      # Intake, then Ideas and forks
     report = originals["REPORTING.md"].split("Worker → main")[0]
     policy = (source.PC / "skills-policy.tsv").read_text(encoding="utf-8")
     files = {
         "config.toml": f'model = "{model}"\nmodel_reasoning_effort = "low"\n',
         ".agents/skills/astra/SKILL.md": read("astra.md"),
         "rules/skills-policy.tsv": policy[policy.index("skill\tsource"):],
-        "AGENTS.md": entry + "\n" + read("workflow.md") + "\n" + intake + ideas + report,
+        "AGENTS.md": entry + "\n" + read("workflow.md") + "\n" + intake + report,
     }
-    for name in ("md-structure-principles.md", "user-guide-writing.md"):
-        files["rules/" + name] = originals[name]
+    for name, parent in (("md-structure-principles.md", "md-structure-principles"), ("user-guide-writing.md", "user-guides")):
+        files["rules/" + name] = source.swap(originals[name], [("CLAUDE.md#documents", "CLAUDE.md#" + parent)])      # workflow.md has them as two sections
     for name, data in files.items():
         files[name] = (data.replace("CLAUDE.md", "AGENTS.md")
                        .replace("Don't block on the user", "Entry")
