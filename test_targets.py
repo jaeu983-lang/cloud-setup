@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -71,6 +72,18 @@ class Targets(unittest.TestCase):
 
     def test_windows_pair(self):
         self.check_pair("windows")
+
+    def test_claude_cloud_intake(self):
+        title = "### 작업 분류와 스킬 자동 선택"
+        self.assertNotIn(title, generate.files("claude", "windows")["CLAUDE.md"])
+        data = generate.files("claude", "cloud")
+        table = [r.split("|") for r in data["CLAUDE.md"].split(title)[1].splitlines() if r.startswith("| ")]
+        pocock = generate.CATALOG["pocock_skills"]
+        named = {(n.split(":")[0] if ":" in n else "mattpocock-skills" if n in pocock else "pstack", n.split(":")[-1])
+                 for r in table[1:] for n in re.findall("`([^`]+)`", r[3])}
+        policy = [r.split("\t") for r in data["skills-policy.tsv"].splitlines()]
+        self.assertGreater(len(named), 4)
+        self.assertLessEqual(named, {(r[1], r[0]) for r in policy if r[2] == "invocable"})
 
     def test_upgrade_and_conflict(self):
         files = {"one.md": b"v1\n", "two.md": b"original"}
