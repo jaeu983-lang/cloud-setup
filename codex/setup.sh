@@ -32,7 +32,7 @@ def pocock_files(git, pin, policy):
         if name == "diagnosing-bugs":
             body = body[:body.index("## Phase 5:")]
             body = "\n".join(s for s in body.splitlines() if "hitl-loop" not in s and
-                             "Phase 5" not in s and not s.startswith("**Show the ranked list"))
+                             "Phase 5" not in s and "Refuse to give up" not in s and not s.startswith("**Show the ranked list"))
             body += "\nRemove temporary debug logs. Pass the repro to pstack tdd once.\n"
         else:
             body = body[:body.index("- **Exploring alternative interfaces**")]

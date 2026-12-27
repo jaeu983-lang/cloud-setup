@@ -16,7 +16,7 @@ class Pocock(unittest.TestCase):
         self.policy = {(src, name): state for name, src, state, *_ in (s.split("\t") for s in rows)}
 
     def test_selection(self):
-        get = lambda tool, file: b"---\nname: sample\n---\nbody\n## Phase 5: fix\n- **Exploring alternative interfaces**"
+        get = lambda tool, file: b"---\nname: sample\n---\nbody\nBe creative. Refuse to give up.\n## Phase 5: fix\n- **Exploring alternative interfaces**"
         result = install.pocock_files(get, "pin", self.policy)
         self.assertEqual(set(result), {
             ".agents/skills/codebase-design/SKILL.md", ".agents/skills/codebase-design/DEEPENING.md",
@@ -24,6 +24,8 @@ class Pocock(unittest.TestCase):
         self.assertEqual(self.policy["pstack", "tdd"], "invocable")
         self.assertEqual(self.policy["mattpocock-skills", "tdd"], "off")
         self.assertNotIn(b"Phase 5", result[".agents/skills/diagnosing-bugs/SKILL.md"])
+        self.assertNotIn(b"Refuse to give up", result[".agents/skills/diagnosing-bugs/SKILL.md"])
+        self.assertIn(b"\nbody\n", result[".agents/skills/diagnosing-bugs/SKILL.md"])
         self.assertNotIn(b"Exploring alternative", result[".agents/skills/codebase-design/SKILL.md"])
 
     def test_same_name_user_skill(self):

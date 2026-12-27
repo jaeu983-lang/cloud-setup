@@ -21,7 +21,7 @@ Only the cloud copy of this file has this section; where it differs from the tex
 | 설계, 기능 추가·개선, 새 프로젝트 | `feature`, 단계를 나눌 만큼 크면 `multi-phase-plan`도 | `architect` |
 | 코드 검토만 | 없음 | `ponytail:ponytail-review` |
 
-- 표의 일은 답하거나 고치기 전에 플레이북이 있으면 `~/.claude/skills/poteto-mode/playbooks/<플레이북>.md`를 읽고, 첫 진행 메시지에 분류와 목표를 한 줄로 밝힌다. 범위가 바뀌면 다시 분류한다.
+- 표의 일은 답하거나 고치기 전에 플레이북이 있으면 `~/.claude/skills/poteto-mode/playbooks/<플레이북>.md`를 읽고, 첫 진행 메시지에 분류와 목표를 한 줄로 밝힌다. 범위가 바뀌면 다시 분류한다. 플레이북의 위임·모델 지시 대신 '작업 위임'을, PR·push 단계 대신 Stops를 따른다.
 - 스킬은 사용자가 이름을 대지 않아도 해당 단계에서 Skill 도구로 부른다. pstack·Pocock 스킬이 목록에 없으면 `~/.claude/skills/<이름>/SKILL.md`를 읽는다. 이미 주입되거나 적용한 절차는 반복하지 않는다.
 - 표 밖의 pstack·Pocock·ponytail 스킬은 정책표에서 출처와 이름이 모두 맞는 invocable만 자동으로 고른다. Astra dispatch는 그대로 적용한다.
 - 질문이나 설명·원인 찾기·설계·검토만 요청받으면 답이나 설계 결과로 끝낸다. 코드·설정·기존 문서를 고치거나 시험을 추가하지 않는다.
