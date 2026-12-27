@@ -1,10 +1,13 @@
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 
@@ -16,7 +19,7 @@ class Setup(unittest.TestCase):
         self.home = Path(temp.name)
         self.root = self.home / "custom"
         self.env = dict(HOME=temp.name, CODEX_HOME=str(self.root), PATH=os.environ["PATH"],
-                        LANG="C.UTF-8", CODEX_SETUP_SKILLS="off")
+                        LANG="C.UTF-8", CODEX_SETUP_SKILLS="off", CODEX_SETUP_CLAUDE="off")
 
     def run_setup(self, ok=True):
         proc = subprocess.run(["bash", HERE / "setup.sh"], cwd=self.home,
@@ -26,11 +29,98 @@ class Setup(unittest.TestCase):
 
     def test_paste(self):
         del self.env["CODEX_HOME"]
-        self.assertIn("신규 6개", self.run_setup())
+        self.assertIn("신규 7개", self.run_setup())
         self.assertIn("신규 0개", self.run_setup())
         self.assertEqual((self.home / ".codex/config.toml").read_text(),
                          'model = "gpt-6.3-astra"\nmodel_reasoning_effort = "low"\n')
         self.assertFalse((self.home / ".claude").exists())
+
+    def test_review_policy(self):
+        self.run_setup()
+        rules = (self.root / "AGENTS.md").read_text()
+        self.assertIn("주 담당은 GPT-6.3 Astra", rules)
+        review = rules.split("## 독립 검토", 1)[1]
+        opus = review.index("claude-opus-5-6, low")
+        fallback = review.index("Opus 연결이 없거나 호출이 실패하면 별도 GPT-6.3 Astra(gpt-6.3-astra, medium)")
+        direct = review.index("두 검토자 모두 호출할 수 없을 때만 주 세션")
+        self.assertLess(opus, fallback)
+        self.assertLess(fallback, direct)
+        self.assertNotIn("다른 모델로 대체하지 않는다", review)
+        self.assertNotIn("gpt-6.3-astra만 사용", rules)
+        self.assertNotIn("opus", (self.root / "config.toml").read_text())
+
+    def test_opus_unavailable(self):
+        self.run_setup()
+        helper = self.root / "bin/opus_review.py"
+        self.assertEqual(helper.read_bytes(), (HERE / "opus_review.py").read_bytes())
+        self.assertIn("bin/opus_review.py", (self.root / "AGENTS.md").read_text())
+        cli = self.home / ".local/bin/claude"
+        cli.parent.mkdir(parents=True)
+        cli.write_text("#!/bin/sh\necho untrusted\n")
+        cli.chmod(0o700)
+        self.env["CODEX_SETUP_CLAUDE"] = "auto"
+        self.assertIn("버전 확인 실패", self.run_setup())
+        self.assertEqual(cli.read_text(), "#!/bin/sh\necho untrusted\n")
+        for token in ("", "dummy-value"):
+            proc = subprocess.run([sys.executable, "-I", helper], input="example",
+                                  env=dict(self.env, CLAUDE_CODE_OAUTH_TOKEN=token),
+                                  text=True, capture_output=True)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse(proc.stdout)
+            self.assertIn("별도 Astra", proc.stderr)
+            self.assertNotIn("dummy-value", proc.stderr)
+
+    def test_opus_isolation_and_result(self):
+        module = runpy.run_path(str(HERE / "opus_review.py"))
+        review = module["review"]
+        model = module["MODEL"]
+        data = dict(is_error=False, subtype="success", result="reviewed",
+                    modelUsage={model: {"outputTokens": 5}})
+        env = {"CLAUDE_CODE_OAUTH_TOKEN": "dummy-value", "ANTHROPIC_API_KEY": "unused",
+               "ANTHROPIC_BASE_URL": "https://example.invalid", "OTHER_SECRET": "unused"}
+        with mock.patch.dict(os.environ, env, clear=True), \
+                mock.patch.dict(review.__globals__, verified=lambda _: True), \
+                mock.patch("subprocess.run") as run, mock.patch("builtins.print") as output:
+            run.return_value = subprocess.CompletedProcess([], 0, stdout=json.dumps(data))
+            self.assertIsNone(review("example"))
+            output.assert_called_once_with("reviewed")
+            args, kwargs = run.call_args
+            self.assertEqual(kwargs["input"], b"example")
+            self.assertFalse(Path(kwargs["cwd"]).exists())
+            self.assertEqual(set(kwargs["env"]) & set(env), {"CLAUDE_CODE_OAUTH_TOKEN"})
+            self.assertNotIn("dummy-value", str(args))
+            for flag, val in (("--tools", ""), ("--model", model), ("--effort", "low"),
+                              ("--disallowedTools", "mcp__*")):
+                self.assertEqual(args[0][args[0].index(flag) + 1], val)
+            for change in (dict(is_error=True), dict(modelUsage={"other": {}}),
+                           dict(modelUsage={model: {"outputTokens": 0}}),
+                           dict(result="dummy-value"), dict(result="")):
+                run.return_value.stdout = json.dumps(dict(data, **change))
+                self.assertTrue(review("example"))
+            output.assert_called_once()
+
+    def test_empty_config(self):
+        self.root.mkdir()
+        config = self.root / "config.toml"
+        config.touch()
+        self.assertIn("신규 7개", self.run_setup())
+        self.assertIn('model = "gpt-6.3-astra"', config.read_text())
+        self.assertTrue((self.home / ".agents/skills/astra/SKILL.md").is_file())
+        self.assertIn("신규 0개", self.run_setup())
+
+    def test_config_conflicts(self):
+        self.root.mkdir()
+        config = self.root / "config.toml"
+        config.write_text("# local")
+        self.run_setup(False)
+        self.assertEqual(config.read_text(), "# local")
+        config.unlink()
+        target = self.home / "empty"
+        target.touch()
+        config.symlink_to(target)
+        self.run_setup(False)
+        self.assertTrue(config.is_symlink())
+        self.assertFalse((self.root / "AGENTS.md").exists())
 
     def test_download_failure(self):
         fake = self.home / "git"

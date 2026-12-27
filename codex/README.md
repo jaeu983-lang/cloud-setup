@@ -16,11 +16,35 @@ Setup script 칸이 없는 관리형 환경에서는 설정을 게시하지 않�
 기본은 Light(Low)다. 중요한 분석과 판단에만 Medium을 고르고, 끝나면 Light로 돌아간다.
 
 - **관리형 대화**: 사용자가 모델 선택기에서 직접 고른다. 설치본이나 지침으로는 바뀌지 않는다.
-- **CLI**: 설치된 config.toml이 low로 시작한다. 진행 중에는 /model에서 고르고, 중요한 판단을 위한 세션은 사용자가 따로 연다. 에이전트가 추가 세션을 띄우지 않는다.
+- **CLI**: 설치된 config.toml이 low로 시작한다. 진행 중에는 /model에서 고르고, 중요한 판단을 위한 세션은 사용자가 따로 연다. 주 세션은 중첩 `codex exec`를 실행하지 않는다.
 
   ```bash
   codex -m gpt-6.3-astra -c 'model_reasoning_effort="medium"'
   ```
+
+## 독립 검토
+
+[작업 절차](workflow.md#독립-검토)에 따라 설계 반론·원인 진단·최종 검토는 Claude Opus 5.6 Low에 요청한다. 호출할 수 없으면 별도 Astra 6.3 Medium이 검토한다. 둘 다 불가할 때만 주 세션이 직접 점검하고 이유를 알린다.
+
+1. 설치본은 `CODEX_HOME/bin/opus_review.py`를 설치한다. Linux x86-64에서는 `~/.local/bin/claude`가 없을 때만 [공식 배포본](https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.358/manifest.json) 2.1.358을 내려받아 SHA-256을 검사한다. 기존 파일을 덮어쓰지 않는다. 다운로드를 생략하려면 설치 전에 `export CODEX_SETUP_CLAUDE=off`를 지정한다.
+2. Claude 구독자는 본인만 볼 수 있는 터미널에서 [claude setup-token](https://code.claude.com/docs/en/authentication#generate-a-long-lived-token)을 실행하고 브라우저에서 승인한다. 휴대폰에서는 [임시 인증 화면](mobile/README.md)을 열어 발급하고 복사할 수 있다. 토큰의 유효기간은 1년이다. 토큰은 채팅·저장소·설치 스크립트에 넣지 않는다.
+3. 환경 설정의 **HTTP 시크릿**에 토큰만 공백과 줄바꿈 없이 저장한다. 변수 이름은 `CLAUDE_CODE_OAUTH_TOKEN`, 허용 도메인은 `api.anthropic.com`으로 지정한다. 같은 이름의 일반 환경 변수를 중복으로 두지 않는다. 작업 전체에 일반 환경 변수로 넣으면 저장소의 빌드·시험 코드도 토큰 원문을 읽을 수 있다. 설치 단계에만 제공되는 비밀값은 실행 시 사용할 수 없다. 새 작업에도 쓰려면 환경 설정을 저장하고 개인 연결이 유지되는지 확인한다. 만료나 철회 시 Vault 값을 갱신한다.
+4. 실제 시험은 구독 사용량을 소모한다. 아래 명령은 공개 예시만 보내며 성공하면 검토 본문만 표시한다.
+
+```bash
+printf '%s\n' '빈 목록에서 합계를 원소 수로 나눌 때 발생할 문제를 검토하라.' | python3 -I "${CODEX_HOME:-$HOME/.codex}/bin/opus_review.py"
+```
+
+검토 도구는 승인된 자료만 표준 입력으로 받아 임시 폴더에서 도구 없이 실행한다. 인증 누락, 바이너리 불일치, 시간 초과, 응답 모델 불일치 시 실패를 반환한다. 별도 Astra 호출은 [주 세션 지침](workflow.md#독립-검토)이 담당한다. 버전을 바꿀 때는 배포 주소와 체크섬을 함께 검증한다.
+
+## OpenCode Go 선택 설정
+
+OpenCode를 사용하는 환경에서는 `OPENCODE_API_KEY`를 별도 HTTP 시크릿으로 등록하고 허용 도메인을 `opencode.ai`로 지정한다. 키를 등록해도 기본 모델과 검토 순서는 바뀌지 않는다. CLI가 없으면 Node.js와 npm이 있는 환경에서 다음 명령으로 설치할 수 있다.
+
+```bash
+npm install --global --prefix "$HOME/.local" --no-fund --no-audit @opencode/cli@2.6.7
+"$HOME/.local/bin/opencode" --version
+```
 
 ## 설치되는 것
 
@@ -30,6 +54,8 @@ Bash와 Python 3.9 이상이 필요하다. 외부 스킬에는 Git과 github.com
 |---|---|---|
 | CODEX_HOME(기본 ~/.codex) | AGENTS.md | entry.md, workflow.md와 pc/의 작업 분류·아이디어·보고 규칙 |
 | 같은 곳 | config.toml | 모델은 pc/MODELS.md와 대조한다 |
+| 같은 곳의 bin/ | 독립 검토 도구 | opus_review.py |
+| ~/.local/bin/ | claude | Anthropic 공식 Linux x86-64 배포본 |
 | 같은 곳의 rules/ | md-structure-principles.md, user-guide-writing.md, skills-policy.tsv | pc/ |
 | 같은 곳의 rules/licenses/ | 외부 스킬의 라이선스 | 각 저장소 |
 | ~/.agents/skills/ | astra | astra.md |
@@ -37,7 +63,7 @@ Bash와 Python 3.9 이상이 필요하다. 외부 스킬에는 Git과 github.com
 
 - 외부 스킬을 받지 못하면 경고하고 건너뛴다. setup-pstack은 설치하지 않는다. 자동 호출은 pc/skills-policy.tsv를 따르고, ponytail-task-to-pr는 직접 요청할 때만 쓴다.
 - 외부 스크립트를 실행하거나 플러그인 훅을 등록하지 않는다. Pocock 스킬은 이미 설치돼 있을 때만 정책표를 참고한다.
-- 넣지 않은 것: 작업자 브리프, 중첩 실행기, 별도 로그인, Kairos 자동 실행과 시작 훅. Codex 클라우드가 로컬 명령 훅을 지원하지 않는다.
+- 넣지 않은 것: 작업자 브리프, 중첩 Codex 실행기, 자동 로그인, Kairos 자동 실행과 시작 훅. Codex 클라우드가 로컬 명령 훅을 지원하지 않는다.
 
 설치 스크립트 앞에 한 줄을 넣어 외부 스킬의 동작을 고를 수 있다.
 
@@ -46,7 +72,8 @@ Bash와 Python 3.9 이상이 필요하다. 외부 스킬에는 Git과 github.com
 
 ## 충돌과 복구
 
-- 내용이 다른 기존 파일, 심볼릭 링크, AGENTS.override.md가 있으면 덮어쓰지 않고 중단한다. 검토해 직접 합치거나 별도 환경을 쓴다.
+- 0바이트인 일반 파일 `config.toml`은 다른 파일을 모두 확인한 뒤 기본 설정으로 채운다.
+- 그 밖에 내용이 다른 기존 파일, 심볼릭 링크, AGENTS.override.md가 있으면 덮어쓰지 않고 중단한다. 검토해 직접 합치거나 별도 환경을 쓴다.
 - 복구는 보관해 둔 이전 환경 설정을 되돌리고 새 컨테이너를 만든다. 영구 홈이면 설치 전과 비교해 이번에 추가된 파일만 치운다.
 - 설정이나 인증 파일 전체를 출력하지 않는다.
 

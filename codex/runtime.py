@@ -2,6 +2,7 @@
 import io
 import os
 import subprocess
+import sys
 import tarfile
 from pathlib import Path
 import tempfile
@@ -57,6 +58,9 @@ def skill_files(repo, pin, policy):
 
 
 def install(files, pins):
+    # Installation runs in a separate interpreter. Child tools need no model credentials.
+    for name in ("CLAUDE_CODE_OAUTH_TOKEN", "OPENCODE_API_KEY"):
+        os.environ.pop(name, None)
     home = Path(os.environ["HOME"])
     root = Path(os.getenv("CODEX_HOME") or home / ".codex")
     if not home.is_absolute() or not root.is_absolute():
@@ -89,12 +93,15 @@ def install(files, pins):
         files.update(extra)
         print(f"{repo} {pin[:10]} 스킬 {sum(k.endswith('/SKILL.md') for k in extra)}개 확인")
     pending = {}
+    empty_config = None
     for name, data in files.items():
         path = (home if name.startswith(".agents/") else root) / name
         if any(p.is_symlink() for p in (path, *path.parents)):
             raise SystemExit(f"심볼릭 링크가 있습니다. 설치 중단 {path}")
         if os.path.lexists(path):
-            if not path.is_file() or path.read_bytes() != data:
+            if name == "config.toml" and path.is_file() and path.stat().st_size == 0:
+                empty_config = path
+            elif not path.is_file() or path.read_bytes() != data:
                 raise SystemExit(f"기존 파일을 보존합니다. 설치 중단 {path}")
         else:
             pending[path] = data
@@ -107,8 +114,24 @@ def install(files, pins):
                 tmp.flush()
                 os.link(tmp.name, path)
                 created.append(path)
+        # Replace only the empty placeholder, after every other file is in place.
+        if empty_config is not None:
+            with tempfile.TemporaryDirectory(dir=root) as staging:
+                tmp_config = Path(staging) / "config.toml"
+                tmp_config.write_bytes(files["config.toml"])
+                tmp_config.chmod(0o600)
+                if empty_config.is_symlink() or empty_config.stat().st_size:
+                    raise RuntimeError("설치 중 config.toml이 변경되었습니다.")
+                os.replace(tmp_config, empty_config)
     except Exception:
         for path in reversed(created):
             path.unlink()
         raise
-    print(f"Codex 설정 파일 확인 완료. 신규 {len(created)}개. 모델 접근 권한은 별도 확인하세요.")
+    print(f"Codex 설정 파일 확인 완료. 신규 {len(created) + int(empty_config is not None)}개. 모델 접근 권한은 별도 확인하세요.")
+
+    if os.getenv("CODEX_SETUP_CLAUDE") != "off":
+        try:
+            subprocess.run([sys.executable, "-I", root / "bin/opus_review.py", "--install"],
+                           check=True, timeout=180, capture_output=True)
+        except (OSError, subprocess.SubprocessError):
+            print("Claude Code 설치 또는 버전 확인 실패. 독립 검토는 별도 Astra로 진행하세요.")

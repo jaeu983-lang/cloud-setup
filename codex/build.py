@@ -26,6 +26,7 @@ def build():
     policy = (source.PC / "skills-policy.tsv").read_text(encoding="utf-8")
     files = {
         "config.toml": f'model = "{model}"\nmodel_reasoning_effort = "low"\n',
+        "bin/opus_review.py": read("opus_review.py"),
         ".agents/skills/astra/SKILL.md": read("astra.md"),
         "rules/skills-policy.tsv": policy[policy.index("skill\tsource"):],
         "AGENTS.md": entry + "\n" + read("workflow.md") + "\n" + intake + report,

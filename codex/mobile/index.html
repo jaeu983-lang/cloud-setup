@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=980">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Claude Code · 구독 인증</title>
+<style>
+  body { margin:0; display:flex; flex-direction:column; height:100dvh; background:#f1f5fa; color:#203250; font:500 34px system-ui }
+  iframe { flex:1; min-height:0; border:0; width:100%; background:white }
+  footer { padding:20px 30px calc(24px + env(safe-area-inset-bottom)); text-align:center }
+  nav { margin-top:20px; display:grid; grid-template-columns:1fr 1fr 1.25fr; gap:20px }
+  button { touch-action:manipulation; border-radius:24px; border:2px solid #c0cad5; font:650 40px system-ui; height:128px; color:#162943; background:white }
+  button:active { opacity:.6 }
+  #enter { color:white; background:#164ec5 }
+  #copy { color:white; background:#087452 }
+</style>
+<iframe title="Claude Code 터미널" src="/terminal/"></iframe>
+<footer>
+  <div role="status">승인 코드를 붙여 넣고 엔터를 누른 뒤 토큰을 복사하세요.</div>
+  <nav>
+    <button id="paste">붙여넣기</button>
+    <button id="enter">엔터 ↵</button>
+    <button id="copy">토큰 복사</button>
+  </nav>
+</footer>
+<script src="/controls.js"></script>
+</html>
