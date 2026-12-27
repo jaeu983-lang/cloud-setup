@@ -93,7 +93,11 @@ def main():
                "--no-beep", "--linkify=normal", "-p", str(args.port), "-q",
                "-s", f"/terminal:{os.getuid()}:{os.getgid()}:{tmp}:/bin/sh {script}",
                "-f", f"/renew/:{HERE}/index.html", "-f", f"/controls.js:{HERE}/controls.js"]
-        if not args.cloud_preview:
+        if args.cloud_preview:
+            # The authenticated preview can route successive requests through
+            # different proxies. Retain Shell In A Box's per-session token.
+            cmd.append("--disable-peer-check")
+        else:
             cmd.append("--localhost-only")
         print(f"포트 {args.port} 경로 /renew/ · 최대 20분", flush=True)
         try:
