@@ -12,7 +12,7 @@
 ## 적용
 
 - **Claude Code**: `setup.sh` 전체를 환경 설정의 "Setup script"에 바꿔 넣는다. 그 뒤 여는 새 세션부터 적용되고, 결과는 `~/.claude/setup.log`에 남는다.
-- **Claude Code에서 Astra를 부르는 로그인**(선택): `gzip -c ~/.codex/auth.json | base64 -w0 | fold -w 1900`이 내는 줄을 차례대로 환경 변수 `CODEX_AUTH_1`, `CODEX_AUTH_2`, `CODEX_AUTH_3`에 넣으면(줄이 둘이면 둘만) 새 세션이 로그인된 채로 열린다. 비밀번호와 같은 값이라 사용자가 환경 설정에 직접 넣고, 저장소에는 두지 않는다. 없거나 잘렸으면 로그인 주소와 코드가 나온다. 로그인이 만료됐으면 새로 로그인하고 값을 바꾼다. Codex 클라우드에는 필요 없다.
+- **Claude Code에서 Astra를 부르는 로그인**(선택): `gzip -c ~/.codex/auth.json | base64 -w0 | fold -w 1900`이 내는 줄을 차례대로 환경 변수 `CODEX_AUTH_1`, `CODEX_AUTH_2`, `CODEX_AUTH_3`에 넣으면(줄이 둘이면 둘만) 새 세션이 로그인된 채로 열린다. 비밀번호와 같은 값이라 사용자가 환경 설정에 직접 넣고, 저장소에는 두지 않는다. 없거나 잘렸으면 로그인 주소와 코드가 나온다. 로그인이 만료됐으면 새로 로그인하고 값을 모두 바꾼다(남는 번호는 지운다). Codex 클라우드에는 필요 없다.
 - **Codex**: [codex/README.md](codex/README.md)를 따른다.
 - **PC**: `pc/`는 PC의 `~/.claude`와 같은 배치다. 한쪽에서 고치면 다른 쪽에도 옮긴다. 복사하기 전에 양쪽을 비교한다.
 
