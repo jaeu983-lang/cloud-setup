@@ -45,13 +45,15 @@ while [ $# -gt 0 ]; do [ "$1" = -o ] && echo reply > "$2"; shift; done
             astra = lambda mode, *a: run("astra.sh", mode, "--brief", home / "brief", "--out", home / "out", "--dir", home / "work", *a).returncode
 
             start = run("session_start.sh").stdout
-            self.assertIn("https://auth.example/device  code AB12-CD345", start)
+            self.assertEqual(start, "")
+            self.assertFalse((home / ".claude/codex_login.log").exists())
+            self.assertIn("https://auth.example/device  code AB12-CD345", run("codex_login.sh").stdout)
             self.assertEqual(astra("read"), 6)
             auth = home / ".codex/auth.json"
             pack = lambda text: base64.b64encode(gzip.compress(text)).decode()
             saved = pack(b"saved sign-in")
-            env["CODEX_AUTH_1"] = saved[:-12]                # cut short: no half file, the code is shown
-            self.assertIn("SIGN-IN", run("session_start.sh").stdout)
+            env["CODEX_AUTH_1"] = saved[:-12]                # cut short: no half file, no automatic device code
+            self.assertEqual(run("codex_check.sh").returncode, 1)
             self.assertEqual(list(auth.parent.iterdir()), [])
             env["CODEX_AUTH_2"] = saved[-12:]
             start = subprocess.run(["bash", "-x", home / ".claude/bin/codex_check.sh"], env=env, capture_output=True, text=True, timeout=30)
@@ -59,7 +61,7 @@ while [ $# -gt 0 ]; do [ "$1" = -o ] && echo reply > "$2"; shift; done
             self.assertNotIn("SIGN-IN", run("session_start.sh").stdout)
             self.assertEqual((auth.read_text(), auth.stat().st_mode & 0o777), ("saved sign-in", 0o600))
             env["CODEX_AUTH_1"], env["CODEX_AUTH_2"] = pack(b"other"), ""
-            run("session_start.sh")
+            run("codex_check.sh")
             self.assertEqual(auth.read_text(), "saved sign-in")      # a sign-in that is already here stays
             self.assertEqual(list(auth.parent.iterdir()), [auth])
             auth.unlink()

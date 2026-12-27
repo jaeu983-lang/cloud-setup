@@ -12,6 +12,19 @@ PC와 클라우드에서 공통 규칙을 사용한다. 주 세션은 직접 작
 
 인증 실패(401), 시간 초과, 빈 응답도 호출 실패다. 주 세션이 새 검토자를 호출하며 검토자는 다시 위임하지 않는다. 둘 다 실패했을 때만 주 세션이 직접 점검하고 독립 검토를 못 한 이유를 밝힌다. 이 동작은 에이전트 지침과 호출 도구를 함께 사용한다. CLI 단독 호출이 실패하면 오류 상태로 종료한다.
 
+## 공통 원칙과 차이
+
+두 도구는 같은 우선순위, 한국어 보고, 기존 변경 보존, 비밀 보호, 검토 시점을 적용한다. 간단한 질문과 사소한 수정은 별도 플레이북이나 표 없이 처리한다. 복잡한 작업은 WORKFLOW.md, 긴 보고는 REPORTING.md를 필요한 시점에 읽는다. 검토 시점과 안전 규칙은 기본 지침 안에 남는다.
+
+| 기능 | Claude Code | Codex |
+|---|---|---|
+| pstack | 사용자 스킬 | 사용자 스킬 |
+| ponytail | 클라우드에서는 플러그인, PC는 기존 설치 확인 | 스킬 7개, 플러그인 훅 없음 |
+| astra | Codex CLI에 작업을 맡기는 스킬 | 검토자 둘 다 실패한 경우 직접 여는 자체 점검 |
+| 검토 도구 | Astra 호출기와 읽기 전용 Opus 에이전트 | 고정 버전의 Opus 호출기와 별도 Astra 세션 |
+
+두 프로그램의 스킬 사본은 독립적으로 갱신한다. 공통 정책표에서 승인한 스킬만 자동 호출 대상이며 새 pstack 스킬은 기본 잠금 상태다. 같은 이름의 astra는 역할이 다르므로 덮어쓰거나 서로 연결하지 않는다. 기존 PC 플러그인과 사용자 MCP 구성은 그대로 둔다.
+
 ## 설치본
 
 | 환경 | Claude Code | Codex |
@@ -26,7 +39,7 @@ Python 3.11 이상과 Git을 권장한다. 기존 TOML 설정을 병합할 때�
 해당 설치본 전체를 환경의 Setup script에 넣는다. 기존 다른 설치 단계는 보존한다. GitHub를 갱신해도 이미 붙여 넣은 설치본은 자동으로 바뀌지 않는다. 환경 변경을 저장하고 새 세션에서 모델과 지침을 확인한다. 관리형 대화는 화면에서 지정한 모델이 우선할 수 있다.
 
 - Claude Code는 `~/.claude`에 지침과 설정, 읽기 전용 검토자 `opus-reviewer`, 작업자 `worker`, 시작 훅을 설치한다. 클라우드에서는 기존 Kairos 시작 훅을 유지하고, 없는 Codex·OpenCode CLI와 ponytail 플러그인 설치를 시도한다. 설치 결과는 실행 출력에 나온다.
-- Claude Code에서 Astra를 호출하려면 Codex CLI가 로그인 상태여야 한다. 본인만 보는 터미널에서 `codex login --device-auth`로 승인할 수 있다. 재사용 중인 분할 로그인 변수 `CODEX_AUTH_1`부터 `CODEX_AUTH_3`까지는 Claude 클라우드에서만 복원한다. 기존 인증 파일은 덮어쓰지 않는다. 이 변수들은 계정 접근 권한을 가지므로 명령에 노출될 수 있는 공유 환경에 넣지 않는다.
+- Claude Code는 시작 훅에서 로그인 주소나 코드를 출력하지 않는다. Astra를 호출할 때 Codex CLI 로그인을 확인한다. 본인만 보는 터미널에서 `codex login --device-auth`로 승인할 수 있다. 재사용 중인 분할 로그인 변수 `CODEX_AUTH_1`부터 `CODEX_AUTH_3`까지는 Claude 클라우드에서만 복원한다. 기존 인증 파일은 덮어쓰지 않는다. 이 변수들은 계정 접근 권한을 가지므로 명령에 노출될 수 있는 공유 환경에 넣지 않는다.
 - 로그인 상태가 정상이어도 모델 요청이 401이면 실제 접근이 확인되지 않은 상태다. 이때 독립 검토는 새 Opus 검토자에게 넘어간다. 로그인 코드나 토큰을 대화에 붙이지 않는다.
 - Codex는 [설정 및 Opus 연결 안내](codex/README.md)를 따른다. [휴대폰 토큰 발급 화면](codex/mobile/README.md)은 별도로 실행한다.
 
@@ -41,6 +54,26 @@ py -3 -X utf8 -I .\installers\windows\codex.py
 
 Claude Code와 Codex CLI의 주 작업용 프로그램 및 계정은 PC에서 준비한다. Claude Code에는 시작 스크립트와 상태 표시줄을 함께 설치한다. 기존 사용자 스크립트와 플러그인은 보존한다. Codex에서 Opus를 검토자로 쓰려면 실행 환경에 승인된 `CLAUDE_CODE_OAUTH_TOKEN` 연결이 필요하다. 토큰을 설치본에 넣지 않는다.
 
+## 설치 상태 확인
+
+저장소 없이 설치된 진단기를 실행할 수 있다. Python 3.11 이상을 쓴다.
+
+```bash
+python3 -I "$HOME/.claude/bin/doctor.py"
+python3 -I "${CODEX_HOME:-$HOME/.codex}/bin/doctor.py"
+```
+
+```powershell
+py -3 -X utf8 -I "$HOME/.claude/bin/doctor.py"
+$cx = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { "$HOME/.codex" }
+py -3 -X utf8 -I "$cx/bin/doctor.py"
+```
+
+- `core=ok`와 종료 코드 0은 주 설정과 필수 파일 검사 통과를 뜻한다. 사용자 PC 스크립트는 별도 표시한다. 기본 지침, 모델 설정, 필수 파일 또는 시작 훅 검사에 실패하면 1로 끝난다.
+- `skills`는 관리 중인 SKILL.md의 해시 일치 수다. 이전 링크나 수동 설치본, 의도적으로 생략한 스킬도 미확인으로 집계될 수 있다. 자동 노출 수와는 다르다.
+- Claude에서는 CLI 버전·필요 옵션과 ponytail 등록·활성·고정 버전을, Codex에서는 검토용 Claude 실행 파일의 SHA-256을 확인한다. 도구가 없거나 버전이 달라도 기본 설정이 정상이면 진단 결과에서 해당 항목만 구분한다.
+- 설치·진단은 모델에 요청을 보내지 않는다. 모델 접근은 첫 실제 위임에서 확인한다. 로그인 정보, 토큰, CLI 오류 원문은 결과에 포함하지 않는다.
+
 ## 갱신과 충돌
 
 - 설치 위치는 Claude Code의 `~/.claude`, Codex의 `CODEX_HOME`(기본 `~/.codex`) 및 `~/.agents/skills`다. 새 Claude 스킬은 `~/.claude/skills`에 둔다.
@@ -48,6 +81,10 @@ Claude Code와 Codex CLI의 주 작업용 프로그램 및 계정은 PC에서 �
 - 사용자 편집본이나 예상 밖 링크가 있으면 파일을 쓰기 전에 중단한다. 차이를 검토하고 필요한 내용을 별도로 보관한 뒤 다시 실행한다. 파일 쓰기 실패 시 이번에 쓴 설정을 되돌린다. 외부 프로그램과 플러그인 설치는 별도 단계다.
 - Claude 설정은 지정한 모델과 강도를 적용하고 다른 옵션·훅을 보존한다. Codex는 이전 설치본의 모델 설정이나 누락된 키를 갱신한다. 사용자가 다른 모델을 지정했다면 중단한다.
 - 외부 스킬은 기본적으로 다운로드 실패 시 생략한다. `CLAUDE_SETUP_SKILLS` 또는 `CODEX_SETUP_SKILLS`에 `required`를 지정하면 실패 시 중단하고 `off`면 받지 않는다. `CLAUDE_SETUP_TOOLS=off`는 Claude 클라우드의 외부 도구 설치, `CODEX_SETUP_CLAUDE=off`는 Codex의 검토용 CLI 설치를 생략한다.
+
+외부 도구도 `auto`(기본), `required`, `off`를 지원한다. Claude 클라우드는 `CLAUDE_SETUP_TOOLS`, Codex는 `CODEX_SETUP_CLAUDE`를 사용한다. `auto`의 도구 오류는 경고로 표시한다. `required`의 도구 오류는 설치한 기본 설정을 유지하고 비정상 종료한다. PC의 Claude 설치본은 외부 프로그램을 관리하지 않으므로 `required`를 거부한다.
+
+기존 CLI 버전이 달라도 자동 교체하지 않는다. Claude 클라우드의 ponytail 등록이 실패하면 같은 설치본을 다시 실행한다. 고정 커밋의 깨끗한 저장소만 재사용하고 등록과 활성 상태를 다시 확인한다. 비활성화, 다른 버전, 사용자 변경, 다른 출처의 마켓은 보존한다. 손상된 설치는 관리 출처가 확인될 때만 등록을 다시 시도하며 기존 캐시는 삭제하지 않는다.
 
 ## 원본과 빌드
 
@@ -57,6 +94,8 @@ Claude Code와 Codex CLI의 주 작업용 프로그램 및 계정은 PC에서 �
 | [claude/](claude) | Claude Code 진입 규칙, 역할, Astra·DeepSeek 호출 |
 | [codex/](codex) | Codex 진입 규칙, 역할, Opus 검토 도구, 모바일 화면 |
 | [platforms/](platforms) | Windows·클라우드 경로, 훅과 도구. Windows의 이전 개인 설정은 참고용으로 보관 |
+| [plugins/](plugins) | 고정 도구 버전과 ponytail 버전 및 스킬 목록 |
+| [diagnostics/](diagnostics) | 양쪽 설치 상태를 확인하는 공통 진단기 |
 | [build/](build) | 네 설치본의 생성·설치 코드와 이전 배포본 해시 |
 | [DECISIONS.md](DECISIONS.md) | 사용자 결정과 변경 이력 |
 
@@ -69,6 +108,7 @@ python3 -m build
 python3 -m build --check
 python3 test_setup.py
 python3 test_targets.py
+python3 -m unittest discover -s tests
 TEST_CODEX_SKILLS=1 python3 codex/test_setup.py
 ```
 

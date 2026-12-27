@@ -17,7 +17,7 @@ TARGETS = {
 LIMIT = 64 * 1024
 SECRET = re.compile(r"sk-[\w-]{20}|AKIA[0-9A-Z]{16}|gh[pousr]_\w{30}|github_pat_\w{30}|PRIVATE KEY|[\w.+-]+@[\w-]+\.[a-z]{2}")
 PLACEHOLDER = re.compile(r"{{([a-z_]+)}}")
-PONYTAIL = "4b36f09c2754e7663f93afe1ee8b79b684e59356"
+CATALOG = json.loads((ROOT / "plugins/catalog.json").read_text(encoding="utf-8"))
 
 
 def read(name):
@@ -47,30 +47,36 @@ def files(agent, platform):
     folder = "platforms/" + platform
     values = {**json.loads(read("common/models.json")), **json.loads(read(folder + "/paths.json")),
               "entry": "CLAUDE.md" if claude else "AGENTS.md",
-              "rules": "~/.claude" if claude else "rules",
-              "report": "REPORTING.md" if claude else "Reporting",
+              "rules": "~/.claude" if claude else "$CODEX_HOME/rules",
+              "skills": "~/.claude/skills" if claude else "~/.agents/skills",
+              "agent": agent, "target": platform,
+              "report": "REPORTING.md",
               "research": "Long searches go to the investigation role." if claude else "Run long investigations directly.",
-              "ponytail": PONYTAIL, "codex_version": "0.180.0", "opencode_version": "2.6.7"}
+              **CATALOG}
 
     def render(path):
         return PLACEHOLDER.sub(lambda m: values[m[1]], read(path)).rstrip() + "\n"
 
-    for part in ("decisions", "workflow", "review", "code", "documents"):
+    for part in ("core", "decisions", "workflow", "review", "code", "documents"):
         values[part] = render(f"common/{part}.md").rstrip()
     values["reporting"] = render("common/REPORTING.md").rstrip()
     values["models"] = render(f"{agent}/MODELS.md").rstrip()
     data = {("" if claude else "rules/") + name: render("common/" + name) for name in
             ("md-structure-principles.md", "user-guide-writing.md", "skills-policy.tsv")}
+    prefix = "" if claude else "rules/"
+    data[prefix + "WORKFLOW.md"] = values["workflow"] + "\n\n" + values["code"] + "\n"
+    data[prefix + "REPORTING.md"] = values["reporting"] + "\n"
+    data["bin/doctor.py"] = render("diagnostics/doctor.py")
     if claude:
         values["platform"] = render(folder + ("/CLOUD.md" if cloud else "/WINDOWS.md")).rstrip()
         data["settings.json"] = settings(values, cloud)
-        data["REPORTING.md"] = values["reporting"] + "\n"
         for name in ("CLAUDE.md", "MODELS.md", "briefs.md", "agents/worker.md", "agents/opus-reviewer.md",
                      "deepseek.md", "bin/astra.sh", "bin/ds.sh", "skills/astra/SKILL.md"):
             data[name] = render("claude/" + name)
         data["bin/session_start.sh"] = render(folder + "/bin/session_start.sh")
         if cloud:
             data["bin/tools.sh"] = render(folder + "/tools.sh")
+            data["bin/tools.py"] = render(folder + "/tools.py")
             data["bin/codex_login.sh"] = render(folder + "/bin/codex_login.sh")
             data["bin/codex_check.sh"] = render(folder + "/bin/codex_check.sh")
         else:
@@ -78,7 +84,8 @@ def files(agent, platform):
     else:
         values["dispatch"] = render("codex/workflow.md").rstrip()
         data["config.toml"] = 'model = "{astra}"\nmodel_reasoning_effort = "{astra_effort}"\n'.format(**values)
-        data["AGENTS.md"] = render("codex/AGENTS.md")
+        data["AGENTS.md"] = render("codex/AGENTS.md") + "\n경로 표기에서 CODEX_HOME의 기본값은 ~/.codex다.\n"
+        data[".agents/skills/astra/agents/openai.yaml"] = "policy:\n  allow_implicit_invocation: false\n"
         data[".agents/skills/astra/SKILL.md"] = render("codex/astra.md")
         data["bin/opus_review.py"] = read("codex/opus_review.py")
         if ('MODEL = "{opus}"'.format(**values) not in data["bin/opus_review.py"]
@@ -95,7 +102,7 @@ def build(agent, platform):
     pin, = {s["commit"] for s in skills.values() if s["source"] == "backnotprop/pstack"}
     pins = {"backnotprop/pstack": pin}
     if agent == "codex":
-        pins["DietrichGebert/ponytail"] = PONYTAIL
+        pins["DietrichGebert/ponytail"] = CATALOG["ponytail"]
     legacy = json.loads(read(f"build/legacy-{agent}.json"))
     data = json.dumps([files(agent, platform), pins, legacy, agent, platform], ensure_ascii=False)
     payload = base64.b64encode(zlib.compress(data.encode(), 9)).decode()

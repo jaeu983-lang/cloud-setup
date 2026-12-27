@@ -25,6 +25,7 @@ def skill_files(repo, pin, policy, legacy):
         git("fetch", "-q", "--depth=1", f"https://github.com/{repo}.git", pin)
         archive = git("archive", "--format=tar", pin, "skills", "LICENSE")
     result = {}
+    source = repo.split("/")[1]
     with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as tree:
         for item in tree:
             if item.isdir():
@@ -36,7 +37,7 @@ def skill_files(repo, pin, policy, legacy):
                 name = "rules/licenses/" + repo.split("/")[1]
             elif len(path.parts) >= 3 and path.parts[0] == "skills":
                 skill = path.parts[1]
-                if skill == "setup-pstack" or policy.get(skill) == "off":
+                if skill == "setup-pstack" or policy.get((source, skill)) == "off":
                     continue
                 name = ".agents/" + item.name
             else:
@@ -47,8 +48,9 @@ def skill_files(repo, pin, policy, legacy):
             continue
         folder = name.removesuffix("SKILL.md")
         skill = Path(folder).name
+        # A newly added upstream skill stays manual until explicitly approved.
+        allowed = policy.get((source, skill)) == "invocable"
         if repo == "backnotprop/pstack":
-            allowed = policy.get(skill, "invocable") == "invocable"
             flag = b"disable-model-invocation: true\n"
             unlocked = result[name].replace(flag, b"", 1)
             if allowed:
@@ -58,9 +60,7 @@ def skill_files(repo, pin, policy, legacy):
                 legacy[name] = [digest(unlocked.replace(b"---\n", b"---\n" + flag, 1))]
                 if flag not in result[name]:
                     result[name] = unlocked.replace(b"---\n", b"---\n" + flag, 1)
-        elif skill == "ponytail-task-to-pr":
-            allowed = False
-        else:
+        elif allowed:
             continue
         yaml = folder + "agents/openai.yaml"
         if yaml in result:
@@ -184,6 +184,7 @@ def apply(files, root, home, legacy, platform):
             match = digest(old) if old is not None else None
             if old is not None and match not in (digest(data), known.get(name), *legacy.get(name, [])):
                 if platform == "windows" and name in ("bin/session_start.sh", "ponytail-statusline.ps1"):
+                    known.pop(name, None)
                     print(f"사용자 스크립트 보존 {path}")
                     continue
                 raise SystemExit(f"기존 파일을 보존합니다. 설치 중단 {path}")
@@ -227,12 +228,20 @@ def install(files, pins, legacy, agent, platform):
     policy = {}
     for line in files["rules/skills-policy.tsv" if codex else "skills-policy.tsv"].splitlines():
         fields = line.split("\t")
-        if len(fields) >= 3 and fields[1] == "pstack":
-            policy[fields[0]] = fields[2]
+        if len(fields) >= 3:
+            policy[fields[1], fields[0]] = fields[2]
     files = {name: data.encode() for name, data in files.items()}
     mode = os.getenv(agent.upper() + "_SETUP_SKILLS", "auto")
     if mode not in ("auto", "off", "required"):
         raise SystemExit("스킬 설치 모드는 auto, off, required 중 하나입니다.")
+    option = "CODEX_SETUP_CLAUDE" if codex else "CLAUDE_SETUP_TOOLS"
+    tools = os.getenv(option, "auto")
+    if tools not in ("auto", "off", "required"):
+        raise SystemExit(f"{option} 값은 auto, off, required 중 하나입니다.")
+    if not codex and platform == "windows":
+        if tools == "required":
+            raise SystemExit("CLAUDE_SETUP_TOOLS=required는 클라우드 전용입니다. PC의 기존 프로그램은 보존합니다.")
+        tools = "off"
     for repo, pin in pins.items():
         if mode == "off":
             print(f"{repo} 외부 설치 생략")
@@ -253,11 +262,24 @@ def install(files, pins, legacy, agent, platform):
         files.update(extra)
         print(f"{repo} {pin[:10]} 스킬 {sum(k.endswith('/SKILL.md') for k in extra)}개 확인")
     apply(files, root, home, legacy, platform)
-    if codex and os.getenv("CODEX_SETUP_CLAUDE") != "off":
-        try:
-            subprocess.run([sys.executable, "-I", root / "bin/opus_review.py", "--install"],
-                           check=True, timeout=180, capture_output=True)
-        except (OSError, subprocess.SubprocessError):
-            print("Claude Code 설치 또는 버전 확인 실패. 독립 검토는 별도 Astra로 진행하세요.")
-    if not codex and platform == "cloud" and os.getenv("CLAUDE_SETUP_TOOLS") != "off":
-        subprocess.run(["bash", root / "bin/tools.sh"], check=True)
+    print("모델 실호출 미확인. 최초 위임에서 확인합니다.", flush=True)
+    if tools == "off":
+        return
+    command = ([sys.executable, "-I", root / "bin/opus_review.py", "--install"] if codex
+               else ["bash", root / "bin/tools.sh"])
+    try:
+        subprocess.run(command, check=True, timeout=180 if codex else 660,
+                       capture_output=codex, stdin=subprocess.DEVNULL)
+        if codex:
+            print("Opus 검토용 CLI 체크섬 확인 완료")
+    except (OSError, subprocess.SubprocessError) as exc:
+        message = ("Claude Code 설치 또는 버전 확인 실패. 독립 검토는 별도 Astra로 진행하세요."
+                   if codex else "Claude 외부 도구 일부를 사용할 수 없습니다. 위의 상태를 확인하세요.")
+        if isinstance(exc, subprocess.TimeoutExpired):
+            message += " 제한 시간 초과."
+        elif codex and isinstance(exc, subprocess.CalledProcessError):
+            message += {1: " 파일 경로·버전·체크섬을 확인하세요.", 2: " 다운로드 실패.",
+                        3: " 로컬 파일 설치 실패."}.get(exc.returncode, " 설치 실행 실패.")
+        if tools == "required":
+            raise SystemExit(message)
+        print("경고", message)

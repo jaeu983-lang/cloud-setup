@@ -1,3 +1,5 @@
+import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -27,9 +29,19 @@ class Setup(unittest.TestCase):
         self.assertEqual(proc.returncode == 0, ok, proc.stderr)
         return proc.stdout
 
+    def assert_installed(self, root):
+        for name in ("AGENTS.md", "config.toml", "bin/opus_review.py", "rules/WORKFLOW.md",
+                     "rules/REPORTING.md", "rules/skills-policy.tsv", "rules/md-structure-principles.md",
+                     "rules/user-guide-writing.md"):
+            self.assertTrue((root / name).is_file(), name)
+        skill = self.home / ".agents/skills/astra"
+        self.assertTrue((skill / "SKILL.md").is_file())
+        self.assertIn("allow_implicit_invocation: false", (skill / "agents/openai.yaml").read_text())
+
     def test_paste(self):
         del self.env["CODEX_HOME"]
-        self.assertIn("신규 7개", self.run_setup())
+        self.run_setup()
+        self.assert_installed(self.home / ".codex")
         self.assertIn("신규 0개", self.run_setup())
         self.assertEqual((self.home / ".codex/config.toml").read_text(),
                          'model = "gpt-6.3-astra"\nmodel_reasoning_effort = "low"\n')
@@ -42,7 +54,7 @@ class Setup(unittest.TestCase):
         review = rules.split("## 독립 검토", 1)[1]
         opus = review.index("claude-opus-5-6, low")
         fallback = review.index("Opus 연결이 없거나 호출이 실패하면 별도 GPT-6.3 Astra(gpt-6.3-astra, medium)")
-        direct = review.index("두 검토자 모두 호출할 수 없을 때만 주 세션")
+        direct = review.index("두 검토자 모두 실패했을 때만 주 세션")
         self.assertLess(opus, fallback)
         self.assertLess(fallback, direct)
         self.assertNotIn("다른 모델로 대체하지 않는다", review)
@@ -58,8 +70,10 @@ class Setup(unittest.TestCase):
         cli.parent.mkdir(parents=True)
         cli.write_text("#!/bin/sh\necho untrusted\n")
         cli.chmod(0o700)
-        self.env["CODEX_SETUP_CLAUDE"] = "auto"
-        self.assertIn("버전 확인 실패", self.run_setup())
+        check = subprocess.run([sys.executable, "-I", helper, "--check"], env=self.env,
+                               capture_output=True, timeout=5)
+        self.assertEqual(check.returncode, 1)
+        self.assertFalse(check.stdout or check.stderr)
         self.assertEqual(cli.read_text(), "#!/bin/sh\necho untrusted\n")
         for token in ("", "dummy-value"):
             proc = subprocess.run([sys.executable, "-I", helper], input="example",
@@ -69,6 +83,35 @@ class Setup(unittest.TestCase):
             self.assertFalse(proc.stdout)
             self.assertIn("별도 Astra", proc.stderr)
             self.assertNotIn("dummy-value", proc.stderr)
+
+    def test_opus_install_and_check(self):
+        cli = self.home / ".local/bin/claude"
+        good = b"pinned"
+        module = runpy.run_path(str(HERE / "opus_review.py"))
+        install, check = module["install_cli"], module["checked_cli"]
+        with mock.patch.dict(install.__globals__, CLI=cli, SHA256=hashlib.sha256(good).hexdigest()), \
+                mock.patch("platform.machine", return_value="x86_64"), \
+                mock.patch("urllib.request.urlopen") as download:
+            self.assertIsNone(check())
+            download.assert_not_called()
+            download.return_value = io.BytesIO(good)
+            self.assertEqual(install(), cli)
+            self.assertEqual(install(), cli)
+            download.assert_called_once()
+            cli.write_bytes(b"other")
+            download.return_value = io.BytesIO(b"invalid")
+            self.assertFalse(install())
+            self.assertIsNone(check())
+            download.return_value = io.BytesIO(good)
+            pinned = install()
+            self.assertNotEqual(pinned, cli)
+            self.assertEqual(pinned.read_bytes(), good)
+            self.assertEqual(check(), pinned)
+            self.assertEqual(install(), pinned)
+            self.assertEqual(download.call_count, 3)
+            self.assertEqual(cli.read_bytes(), b"other")
+            cli.write_bytes(good)
+            self.assertEqual(check(), cli)
 
     def test_opus_isolation_and_result(self):
         module = runpy.run_path(str(HERE / "opus_review.py"))
@@ -92,18 +135,31 @@ class Setup(unittest.TestCase):
             for flag, val in (("--tools", ""), ("--model", model), ("--effort", "low"),
                               ("--disallowedTools", "mcp__*")):
                 self.assertEqual(args[0][args[0].index(flag) + 1], val)
-            for change in (dict(is_error=True), dict(modelUsage={"other": {}}),
+            for change in (dict(is_error=True), dict(modelUsage={"other": {}}), dict(modelUsage=None),
+                           dict(modelUsage={model: {"outputTokens": True}}),
                            dict(modelUsage={model: {"outputTokens": 0}}),
                            dict(result="dummy-value"), dict(result="")):
                 run.return_value.stdout = json.dumps(dict(data, **change))
                 self.assertTrue(review("example"))
+            run.return_value.returncode = 1
+            run.return_value.stdout = b"401 Unauthorized dummy-value"
+            self.assertEqual(review("example"), "Claude 인증 실패(401)")
+            run.return_value.stdout = json.dumps(dict(data, duration_ms=401))
+            self.assertEqual(review("example"), "Claude 호출 실패")
+            run.return_value.stderr = b"HTTP 401 dummy-value"
+            self.assertEqual(review("example"), "Claude 인증 실패(401)")
+            run.return_value.stderr = b""
+            run.return_value.returncode = 0
+            run.return_value.stdout = json.dumps(dict(data, is_error=True, result="API Error: 401"))
+            self.assertEqual(review("example"), "Claude 인증 실패(401)")
             output.assert_called_once()
 
     def test_empty_config(self):
         self.root.mkdir()
         config = self.root / "config.toml"
         config.touch()
-        self.assertIn("신규 7개", self.run_setup())
+        self.run_setup()
+        self.assert_installed(self.root)
         self.assertIn('model = "gpt-6.3-astra"', config.read_text())
         self.assertTrue((self.home / ".agents/skills/astra/SKILL.md").is_file())
         self.assertIn("신규 0개", self.run_setup())
@@ -156,7 +212,7 @@ class Setup(unittest.TestCase):
         self.assertFalse((skills / "setup-pstack").exists())
         self.assertFalse((self.root / "hooks.json").exists())
         locked = ("principle-laziness-protocol", "principle-subtract-before-you-add",
-                  "principle-exhaust-the-design-space", "ponytail-task-to-pr")
+                  "principle-exhaust-the-design-space", "ponytail-task-to-pr", "astra")
         for name in locked:
             self.assertIn("allow_implicit_invocation: false",
                           (skills / name / "agents/openai.yaml").read_text())
@@ -164,7 +220,7 @@ class Setup(unittest.TestCase):
             probe = subprocess.run(["codex", "debug", "prompt-input", "probe"],
                                    env=self.env, cwd=self.home, capture_output=True,
                                    timeout=20, check=True, text=True)
-            for name in ("ponytail", "poteto-mode", "architect", "astra"):
+            for name in ("ponytail", "poteto-mode", "architect"):
                 self.assertIn(f"/{name}/SKILL.md)", probe.stdout)
             for name in locked:
                 self.assertNotIn(f"/{name}/SKILL.md", probe.stdout)
@@ -199,7 +255,7 @@ class Setup(unittest.TestCase):
                                    timeout=20, check=True)
             prompt = str(json.loads(probe.stdout))
             self.assertIn("Codex 작업 원칙", prompt)
-            self.assertIn("/astra/SKILL.md)", prompt)      # the CLI may list a skill without its description
+            self.assertNotIn("/astra/SKILL.md)", prompt)
 
 
 if __name__ == "__main__":

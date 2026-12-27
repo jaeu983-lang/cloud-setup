@@ -2,7 +2,7 @@
 name: astra
 description: Hand work to GPT Astra. Use before building a design that has real alternatives, to review a finished change or result (code, settings or rule documents), to write the tests before a calculation or threshold change or a bug fix, to find a root cause before fixing a non-trivial bug, and for reading, checking or a split-off lane that needs no judgment. Also when the user says Astra, GPT or Codex should challenge, review or diagnose something.
 ---
-When to call: `~/.claude/CLAUDE.md`, Delegation. Model and effort: `~/.claude/MODELS.md`.
+When to call: `~/.claude/CLAUDE.md`, Astra dispatch. Model and effort: `~/.claude/MODELS.md`.
 
 1. Write a brief file in English in the scratchpad, never inside the project:
    - Goal in one sentence, and what done means.

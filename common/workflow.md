@@ -1,5 +1,5 @@
 ## Intake
-- Classify each request. Trivial = at most one file changed, no caller or contract affected, intent fits one sentence, and no stop under "Stops"; just do it and test, no stage report. Unsure → take the next class up. Other classes are named in one line ("분류: 버그") so the user can correct it. If scope grows mid-task (3+ more files, a new dependency, or a feature nobody asked for), raise the class and say so in one line; keep going.
+- Apply the entry's task size and review rules. For multi-stage work state the class once and revisit it if scope changes.
 - Classes → pstack playbook: trivial (none, do directly) · bug (`bug-fix`; question-only work is `investigation`) · improvement of an existing feature (`refactoring` or `feature`; front stage steps 1 and 4 only) · new feature, new project or large change (`feature`, `multi-phase-plan` when it splits; all steps). Performance work uses `perf-issue` or `hillclimb`.
 - Front stage:
   1. Intent: restate it in one sentence; ask the user-only facts once (who uses it, what is deployed, what may break), else proceed on that reading.
@@ -13,3 +13,9 @@
 ## Ideas and forks
 - Ideas: an improvement idea (yours or a worker's) is reviewed for usefulness before anything is built — what decision it changes, what it costs, how it could distort a measurement. Revise the idea to answer the review's doubts, then build; nothing from it is merged or run while a doubt is open. Drop what the review finds not worth it.
 - Forks: when planning and at every stage boundary, list the open design forks (skip the list when none is open). For each, give the options and one recommendation ({{report}} Prototype form); a fork that breaks a recorded decision is dropped, not offered.
+
+## 병렬 작업과 변경 영향
+- 계획과 단계 경계에서 작업이 독립적인지 먼저 확인한다. 여러 단계가 같은 파일을 수정하거나 선행 결과에 의존하면 순서대로 진행한다. 분리할 때만 범위를 알린다.
+- 계약 변경이나 호환성 유지 주장은 호출자까지 점검한다. 설치된 경우 커밋 전에 blast-radius를 참고한다.
+- 대안 비교는 arena 절차를 참고한다. 프로토타입은 사용자가 요청하거나 프로젝트에서 허용한 경우에만 만든다. 각 도구의 검토자와 위임 제한을 그대로 지킨다.
+- ponytail과 Karpathy가 다루는 부분에서 pstack의 잠긴 원칙을 중복 적용하지 않는다. 플러그인이 없으면 아래 코딩 원칙을 쓴다.

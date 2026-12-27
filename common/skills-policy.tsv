@@ -2,7 +2,7 @@ skill	source	state	plugs_into	reason
 principle-exhaust-the-design-space	pstack	locked	-	결정 6: prototype 경로
 principle-laziness-protocol	pstack	locked	-	결정 2: ponytail·karpathy가 소유
 principle-subtract-before-you-add	pstack	locked	-	결정 2: ponytail·karpathy가 소유
-find-skills	pstack	locked	-	스킬 설치 도구, 사용자가 직접
+find-skills	vercel-labs/skills	locked	-	스킬 설치 도구, 사용자가 직접
 setup-pstack	pstack	locked	-	재실행하면 MODELS.md 줄이 지워짐
 diagnosing-bugs	mattpocock-skills	invocable	Bug fix 1-2단계 재현 루프	기법은 이 스킬, 순서는 플레이북
 tdd	mattpocock-skills	invocable	Bug fix 5단계, Feature 4단계	브리프에는 항상 mattpocock-skills:tdd로 적음(맨 tdd는 pstack)
@@ -42,3 +42,65 @@ wait-what	mattpocock-skills	off	-	pstack bro와 겹침
 teach	mattpocock-skills	off	-	pstack teach와 이름 충돌
 pr	mattpocock-skills	off	-	PR 본문 형식이 worker.md·opening-a-pr.md와 충돌
 scaffold-exercises	mattpocock-skills	off	-	과정 제작자용, 무관
+architect	pstack	invocable	-	기존 허용 스킬
+arena	pstack	invocable	-	기존 허용 스킬
+automate-me	pstack	invocable	-	기존 허용 스킬
+benchmark-checklist	pstack	invocable	-	기존 허용 스킬
+blast-radius	pstack	invocable	-	기존 허용 스킬
+bro	pstack	invocable	-	기존 허용 스킬
+correct	pstack	invocable	-	기존 허용 스킬
+create-formal-verification-skill	pstack	invocable	-	기존 허용 스킬
+create-verification-skill	pstack	invocable	-	기존 허용 스킬
+figure-it-out	pstack	invocable	-	기존 허용 스킬
+how	pstack	invocable	-	기존 허용 스킬
+in-your-own-words	pstack	invocable	-	기존 허용 스킬
+interrogate	pstack	invocable	-	기존 허용 스킬
+ketchup	pstack	invocable	-	기존 허용 스킬
+ketchup-video	pstack	invocable	-	기존 허용 스킬
+maintain-formal-verification-skill	pstack	invocable	-	기존 허용 스킬
+maintain-verification-skill	pstack	invocable	-	기존 허용 스킬
+make-bot-ui	pstack	invocable	-	기존 허용 스킬
+no-comments	pstack	invocable	-	기존 허용 스킬
+poteto-help	pstack	invocable	-	기존 허용 스킬
+poteto-mode	pstack	invocable	-	기존 허용 스킬
+principle-attack-the-premise	pstack	invocable	-	기존 허용 스킬
+principle-boundary-discipline	pstack	invocable	-	기존 허용 스킬
+principle-build-the-lever	pstack	invocable	-	기존 허용 스킬
+principle-encode-lessons-in-structure	pstack	invocable	-	기존 허용 스킬
+principle-experience-first	pstack	invocable	-	기존 허용 스킬
+principle-explain-the-number	pstack	invocable	-	기존 허용 스킬
+principle-fix-root-causes	pstack	invocable	-	기존 허용 스킬
+principle-foundational-thinking	pstack	invocable	-	기존 허용 스킬
+principle-guard-the-context-window	pstack	invocable	-	기존 허용 스킬
+principle-make-operations-idempotent	pstack	invocable	-	기존 허용 스킬
+principle-migrate-callers-then-delete-legacy-apis	pstack	invocable	-	기존 허용 스킬
+principle-minimize-reader-load	pstack	invocable	-	기존 허용 스킬
+principle-model-the-domain	pstack	invocable	-	기존 허용 스킬
+principle-never-block-on-the-human	pstack	invocable	-	기존 허용 스킬
+principle-outcome-oriented-execution	pstack	invocable	-	기존 허용 스킬
+principle-prove-it-works	pstack	invocable	-	기존 허용 스킬
+principle-redesign-from-first-principles	pstack	invocable	-	기존 허용 스킬
+principle-separate-before-serializing-shared-state	pstack	invocable	-	기존 허용 스킬
+principle-sequence-verifiable-units	pstack	invocable	-	기존 허용 스킬
+principle-test-behavior-not-implementation	pstack	invocable	-	기존 허용 스킬
+principle-type-system-discipline	pstack	invocable	-	기존 허용 스킬
+recall	pstack	invocable	-	기존 허용 스킬
+reflect	pstack	invocable	-	기존 허용 스킬
+reframe	pstack	invocable	-	기존 허용 스킬
+sharpen	pstack	invocable	-	기존 허용 스킬
+show-me-your-work	pstack	invocable	-	기존 허용 스킬
+statechart	pstack	invocable	-	기존 허용 스킬
+swarm	pstack	invocable	-	기존 허용 스킬
+tdd	pstack	invocable	-	기존 허용 스킬
+teach	pstack	invocable	-	기존 허용 스킬
+technical-writing	pstack	invocable	-	기존 허용 스킬
+typescript-best-practices	pstack	invocable	-	기존 허용 스킬
+unslop	pstack	invocable	-	기존 허용 스킬
+why	pstack	invocable	-	기존 허용 스킬
+ponytail	ponytail	invocable	-	코드 검토 및 단순화
+ponytail-audit	ponytail	invocable	-	코드 검토 및 단순화
+ponytail-debt	ponytail	invocable	-	코드 검토 및 단순화
+ponytail-gain	ponytail	invocable	-	코드 검토 및 단순화
+ponytail-help	ponytail	invocable	-	코드 검토 및 단순화
+ponytail-review	ponytail	invocable	-	코드 검토 및 단순화
+ponytail-task-to-pr	ponytail	user-only	-	코드 검토 및 단순화

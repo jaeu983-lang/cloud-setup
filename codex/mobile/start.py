@@ -37,7 +37,8 @@ printf 'Demo only\\n  sk-ant-oat01-%090d\\n  %011d_-ZZ\\n\\n' 0 1
 sleep 30
 """
     helper = runpy.run_path(str(HERE.parent / "opus_review.py"))
-    if not helper["install_cli"]():
+    cli = helper["install_cli"]()
+    if not cli:
         raise SystemExit("지정된 버전의 Claude Code를 설치하거나 확인할 수 없습니다.")
     exports = []
     for key in ("HTTPS_PROXY", "HTTP_PROXY", "SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS"):
@@ -56,7 +57,7 @@ export HOME="$(mktemp -d {directory}/home.XXXXXXXX)"
 export TMPDIR="$HOME" LANG=C.UTF-8 BROWSER=/bin/false
 export CLAUDE_CODE_SKIP_PROMPT_HISTORY=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
 cd "$HOME"
-if timeout --foreground -k 3 600 {shlex.quote(str(helper['CLI']))} setup-token; then
+if timeout --foreground -k 3 600 {shlex.quote(str(cli))} setup-token; then
   printf '\\n토큰을 복사한 뒤 탭을 닫으세요. 3분 뒤 화면을 지웁니다.\\n'
   sleep 180
 else
