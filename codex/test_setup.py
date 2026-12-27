@@ -12,6 +12,8 @@ import unittest
 from unittest import mock
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from build.install import EDITS
 
 
 class Setup(unittest.TestCase):
@@ -223,6 +225,16 @@ class Setup(unittest.TestCase):
         skills = self.home / ".agents/skills"
         self.assertTrue((skills / "poteto-mode/playbooks/bug-fix.md").is_file())
         self.assertFalse((skills / "setup-pstack").exists())
+        self.assertIn("When a few files answer the question, explore and explain it yourself",
+                      (skills / "how/SKILL.md").read_text(encoding="utf-8"))
+        ketchup = (skills / "ketchup/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("List every item", ketchup)
+        self.assertNotRegex(ketchup, r"\d+ words")
+        for name, edits in EDITS.items():
+            text = (skills / name / "SKILL.md").read_text(encoding="utf-8")
+            for old, new in edits:
+                self.assertIn(new, text)
+                self.assertNotIn(old, text.replace(new, ""))
         self.assertFalse((self.root / "hooks.json").exists())
         locked = ("principle-laziness-protocol", "principle-subtract-before-you-add",
                   "principle-exhaust-the-design-space", "ponytail-task-to-pr", "astra")

@@ -12,6 +12,16 @@ import tempfile
 
 
 POCOCK = "mattpocock/skills"
+# Wording changes to pinned pstack skills. codex/test_setup.py checks that they still apply.
+EDITS = {
+    "how": [("Spawn one read-only", "When a few files answer the question, explore and explain it yourself, using the brief below as the "
+             "standard. When it takes reading across many files, spawn one read-only"),
+            ("Give it the user's question", "Give the subagent the user's question")],
+    "ketchup": [("Keep what happened under 100 words, not counting pictures, and shorter", "Keep what happened to a quick read, and shorter"),
+                ("Give each item about 30 words.", "Give each item only what the user needs to decide it."),
+                ("number of items: two items need well under 150 words in all, not counting pictures, and thirty need far more. "
+                 "Never cut items or shrink them to stay under a word count: no count", "number of items. List every item: no count")],
+}
 
 
 def pocock_files(git, pin, policy):
@@ -122,6 +132,8 @@ def skill_files(repo, pin, policy, legacy):
         # A newly added upstream skill stays manual until explicitly approved.
         allowed = policy.get((source, skill)) == "invocable"
         if repo == "backnotprop/pstack":
+            for old, new in EDITS.get(skill, ()):
+                result[name] = result[name].replace(old.encode(), new.encode())
             flag = b"disable-model-invocation: true\n"
             unlocked = result[name].replace(flag, b"", 1)
             if allowed:

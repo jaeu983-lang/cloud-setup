@@ -2,6 +2,7 @@
 
 이전 결정은 kairos의 `DECISIONS.md`에 있다.
 
+- 2026-12-28 (사용자) 2차 감사 결과를 반영한다. `how`는 여러 파일을 읽어야 할 때만 위임하고 `ketchup`의 단어 수 상한은 없앤다. 두 도구에 적용한다. 분류 한 줄은 Execution Style의 서론 생략에서 예외다. 용량 확보를 위해 설치본 압축 자료는 base85로 담는다.
 - 2026-12-28 (사용자) 지침 감사 결과를 반영한다. 플레이북과 pstack worker.md의 위임·PR 지시보다 전역 지침과 `worker` 정의가 우선한다. `worker` 보고의 200단어 상한과 `diagnosing-bugs`의 재촉 문구는 없앤다. 진단 스킬 변경은 Codex에도 적용된다.
 - 2026-12-28 (사용자) Claude Code 전역 지침에 Execution Style 4개 항목을 추가한다. Codex 지침은 바꾸지 않는다.
 
