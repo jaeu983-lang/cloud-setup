@@ -489,7 +489,7 @@ Only the cloud copy of this file has this section; where it differs from the tex
 - ponytail comes with the setup script. When a session starts without its "PONYTAIL MODE ACTIVE" text, its place in Code writing is taken by the two pstack principles that ponytail otherwise replaces: read `~/.agents/skills/principle-laziness-protocol/SKILL.md` and `~/.agents/skills/principle-subtract-before-you-add/SKILL.md` before writing code.
 - `skills-policy.tsv` is not here. The setup script has applied its states to the pstack skills; nothing re-applies them.
 - karpathy-guidelines and the Pocock skills are here only if the user added those plugins on claude.ai. If a rule names one that is missing, follow the rule's own words and go on.
-- Astra: when Codex is not signed in, the start hook prints an address and a code: put both at the top of your first reply, then go on. The code lasts 15 minutes; `bash ~/.claude/bin/codex_login.sh` gives a new one. Until then `astra.sh` exits 6 (skill `astra` says what follows). Never ask for a token or a key, and never write one to a file, a commit or a setting.
+- Astra: when Codex is not signed in, the start hook prints an address and a code: put both at the top of your first reply, then go on. The code lasts 15 minutes; `bash ~/.claude/bin/codex_login.sh` gives a new one. Until then `astra.sh` exits 6 (skill `astra` says what follows). Never ask for a token or a key, and never write or print one; only the user sets `CODEX_AUTH_B64`.
 - DeepSeek: when it may run is still MODELS.md DeepSeek. `ds.sh` works here if the environment has the OpenCode key as a network secret. On `REFUSED` or `UNREACHABLE` say once what the user has to set (the line names it) and use the fallback.
 
 @~/.claude/MODELS.md
@@ -754,6 +754,9 @@ put bin/codex_check.sh <<'EOF_7f3a'
 #!/usr/bin/env bash
 # Can Codex be called here? Prints one line. Exit: 0 ready, 1 not signed in, 2 not installed.
 command -v codex >/dev/null || { echo "CODEX: not installed. Run: npm install -g @openai/codex@0.180.0"; exit 2; }
+# The user's saved sign-in (DECISIONS.md 2026-12-27). A newer one made here stays.
+a="$HOME/.codex/auth.json"
+[ -s "$a" ] || [ -z "$CODEX_AUTH_B64" ] || (umask 077; mkdir -p "${a%/*}"; base64 -d <<<"$CODEX_AUTH_B64" >"$a" 2>/dev/null || rm -f "$a")
 codex login status >/dev/null 2>&1 || { echo "CODEX: not signed in. The user signs in once per new session."; exit 1; }
 echo "CODEX: signed in"
 EOF_7f3a

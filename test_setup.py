@@ -30,7 +30,7 @@ class Setup(unittest.TestCase):
             fake = home / "bin/codex"
             fake.write_text("""#!/bin/bash
 case "$1 $2" in
-  "login status") [ -e "$HOME/signed_in" ]; exit ;;
+  "login status") [ -e "$HOME/signed_in" ] || [ -e "$HOME/.codex/auth.json" ]; exit ;;
   "login --device-auth") printf 'open \\033[94mhttps://auth.example/device\\033[0m\\ncode \\033[94mAB12-CD345\\033[0m\\n'; exit ;;
 esac
 echo "$*" > "$HOME/args"; cat > "$HOME/prompt"; echo x >> "$HOME/work/f"
@@ -39,13 +39,25 @@ while [ $# -gt 0 ]; do [ "$1" = -o ] && echo reply > "$2"; shift; done
             fake.chmod(0o755)
             (home / "bin/pgrep").write_text("#!/bin/sh\nexit 1\n")      # a real sign-in on this machine must not be seen
             (home / "bin/pgrep").chmod(0o755)
-            env = {**os.environ, "HOME": str(home), "PATH": f"{home}/bin:{os.environ['PATH']}"}
+            env = {**{k: v for k, v in os.environ.items() if k != "CODEX_AUTH_B64"}, "HOME": str(home), "PATH": f"{home}/bin:{os.environ['PATH']}"}
             run = lambda script, *a: subprocess.run(["bash", home / ".claude/bin" / script, *a], env=env, capture_output=True, text=True, timeout=30)
             astra = lambda mode, *a: run("astra.sh", mode, "--brief", home / "brief", "--out", home / "out", "--dir", home / "work", *a).returncode
 
             start = run("session_start.sh").stdout
             self.assertIn("https://auth.example/device  code AB12-CD345", start)
             self.assertEqual(astra("read"), 6)
+            auth = home / ".codex/auth.json"
+            env["CODEX_AUTH_B64"] = "e30K!"                  # cut short or mistyped: no half file, the code is shown
+            self.assertIn("SIGN-IN", run("session_start.sh").stdout)
+            self.assertFalse(auth.exists())
+            env["CODEX_AUTH_B64"] = "e30K"
+            self.assertNotIn("SIGN-IN", run("session_start.sh").stdout)
+            self.assertEqual((auth.read_text(), auth.stat().st_mode & 0o777), ("{}\n", 0o600))
+            env["CODEX_AUTH_B64"] = "e30Ke30K"
+            run("session_start.sh")
+            self.assertEqual(auth.read_text(), "{}\n")      # a sign-in that is already here stays
+            auth.unlink()
+            del env["CODEX_AUTH_B64"]
             (home / "signed_in").touch()
             self.assertNotIn("SIGN-IN", run("session_start.sh").stdout)
 
