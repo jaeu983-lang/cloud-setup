@@ -1,4 +1,4 @@
-"""Run one independent Claude review using the runtime OAuth binding only."""
+"""Run one independent Claude review with the runtime OAuth binding, or on Windows the CLI's own login."""
 import hashlib
 import json
 import os
@@ -78,15 +78,15 @@ def review(brief):
     if os.getenv("CLOUD_SETUP_REVIEWER"):
         return "중첩 검토 차단"
     token = os.environ.get(TOKEN)
-    if not token:
+    if not token and sys.platform != "win32":
         return "실행 환경에 Claude 인증 연결 없음"
     cli = checked_cli()
     if not cli:
         return "지정된 Claude Code 버전 없음 또는 체크섬 불일치"
-    if not brief.strip() or token in brief:
+    if not brief.strip() or (token and token in brief):
         return "검토 자료 확인 필요"
     env = {k: os.environ[k] for k in (TOKEN, "HTTPS_PROXY", "https_proxy",
-                                      "SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS") if k in os.environ}
+                                      "SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS") if os.environ.get(k)}
     args = [str(cli), "-p", "--safe-mode", "--restricted", "--no-session-persistence",
             "--disable-slash-commands", "--strict-mcp-config", "--disallowedTools", "mcp__*",
             "--tools", "", "--model", MODEL, "--effort", "low", "--output-format", "json",
@@ -99,6 +99,9 @@ def review(brief):
             system = os.environ["SystemRoot"]
             env.update(SystemRoot=system, USERPROFILE=work, LOCALAPPDATA=work, APPDATA=work,
                        TEMP=work, TMP=work, PATH=str(Path(system) / "System32"))
+            if not token:
+                # No binding on a PC. The CLI finds its existing login; this tool never opens it.
+                env.update(HOME=os.environ["USERPROFILE"], USERPROFILE=os.environ["USERPROFILE"])
         proc = subprocess.run(args, cwd=work, env=env, input=brief.encode(), timeout=180,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
@@ -122,7 +125,7 @@ def review(brief):
     if type(count) is not int or count <= 0:
         return "Opus 응답 사용량 확인 실패"
     result = data.get("result")
-    if not isinstance(result, str) or not result.strip() or token in result:
+    if not isinstance(result, str) or not result.strip() or (token and token in result):
         return "검토 결과 확인 실패"
     print(result)
     return None

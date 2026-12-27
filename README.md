@@ -89,7 +89,7 @@ py -3 -X utf8 -I .\installers\windows\claude.py
 py -3 -X utf8 -I .\installers\windows\codex.py
 ```
 
-Claude Code와 Codex CLI의 주 작업용 프로그램 및 계정은 PC에서 준비한다. Claude Code에는 시작 스크립트와 상태 표시줄을 함께 설치한다. 기존 사용자 스크립트와 플러그인은 보존한다. Codex에서 Opus를 검토자로 쓰려면 실행 환경에 승인된 `CLAUDE_CODE_OAUTH_TOKEN` 연결이 필요하다. 토큰을 설치본에 넣지 않는다.
+Claude Code와 Codex CLI의 주 작업용 프로그램 및 계정은 PC에서 준비한다. Claude Code에는 시작 스크립트와 상태 표시줄을 함께 설치한다. 기존 사용자 스크립트와 플러그인은 보존한다. Codex에서 Opus를 검토자로 부르면 검토용 CLI가 PC의 기존 Claude 로그인을 사용한다. `CLAUDE_CODE_OAUTH_TOKEN`이 있으면 그 연결만 쓴다. 토큰을 설치본에 넣지 않는다.
 
 ## 설치 상태 확인
 
