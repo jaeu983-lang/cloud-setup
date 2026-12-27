@@ -31,7 +31,7 @@
     "andrej-karpathy-skills@karpathy-skills": true,
     "agentmemory@agentmemory": true,
     "understand-anything@understand-anything": true,
-    "mattpocock-skills@claude-plugins-official": true,
+    "mattpocock-skills@claude-plugins-official": false,
     "tokeneconomizer@tokeneconomizer": true,
     "atlas@atlas": true,
     "codex@openai-codex": true
