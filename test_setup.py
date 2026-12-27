@@ -1,5 +1,5 @@
 """python -X utf8 test_setup.py"""
-import os, shutil, subprocess, tempfile, unittest
+import base64, gzip, os, shutil, subprocess, tempfile, unittest
 from pathlib import Path
 
 import build_setup
@@ -30,7 +30,7 @@ class Setup(unittest.TestCase):
             fake = home / "bin/codex"
             fake.write_text("""#!/bin/bash
 case "$1 $2" in
-  "login status") [ -e "$HOME/signed_in" ]; exit ;;
+  "login status") [ -e "$HOME/signed_in" ] || [ -e "$HOME/.codex/auth.json" ]; exit ;;
   "login --device-auth") printf 'open \\033[94mhttps://auth.example/device\\033[0m\\ncode \\033[94mAB12-CD345\\033[0m\\n'; exit ;;
 esac
 echo "$*" > "$HOME/args"; cat > "$HOME/prompt"; echo x >> "$HOME/work/f"
@@ -39,13 +39,30 @@ while [ $# -gt 0 ]; do [ "$1" = -o ] && echo reply > "$2"; shift; done
             fake.chmod(0o755)
             (home / "bin/pgrep").write_text("#!/bin/sh\nexit 1\n")      # a real sign-in on this machine must not be seen
             (home / "bin/pgrep").chmod(0o755)
-            env = {**os.environ, "HOME": str(home), "PATH": f"{home}/bin:{os.environ['PATH']}"}
+            env = {**{k: v for k, v in os.environ.items() if not k.startswith("CODEX_AUTH_")}, "HOME": str(home), "PATH": f"{home}/bin:{os.environ['PATH']}"}
             run = lambda script, *a: subprocess.run(["bash", home / ".claude/bin" / script, *a], env=env, capture_output=True, text=True, timeout=30)
             astra = lambda mode, *a: run("astra.sh", mode, "--brief", home / "brief", "--out", home / "out", "--dir", home / "work", *a).returncode
 
             start = run("session_start.sh").stdout
             self.assertIn("https://auth.example/device  code AB12-CD345", start)
             self.assertEqual(astra("read"), 6)
+            auth = home / ".codex/auth.json"
+            pack = lambda text: base64.b64encode(gzip.compress(text)).decode()
+            saved = pack(b"saved sign-in")
+            env["CODEX_AUTH_1"] = saved[:-12]                # cut short: no half file, the code is shown
+            self.assertIn("SIGN-IN", run("session_start.sh").stdout)
+            self.assertEqual(list(auth.parent.iterdir()), [])
+            env["CODEX_AUTH_2"] = saved[-12:]
+            start = subprocess.run(["bash", "-x", home / ".claude/bin/codex_check.sh"], env=env, capture_output=True, text=True, timeout=30)
+            self.assertNotIn(saved[:20], start.stdout + start.stderr)
+            self.assertNotIn("SIGN-IN", run("session_start.sh").stdout)
+            self.assertEqual((auth.read_text(), auth.stat().st_mode & 0o777), ("saved sign-in", 0o600))
+            env["CODEX_AUTH_1"], env["CODEX_AUTH_2"] = pack(b"other"), ""
+            run("session_start.sh")
+            self.assertEqual(auth.read_text(), "saved sign-in")      # a sign-in that is already here stays
+            self.assertEqual(list(auth.parent.iterdir()), [auth])
+            auth.unlink()
+            del env["CODEX_AUTH_1"], env["CODEX_AUTH_2"]
             (home / "signed_in").touch()
             self.assertNotIn("SIGN-IN", run("session_start.sh").stdout)
 
