@@ -38,6 +38,19 @@ class Setup(unittest.TestCase):
         self.assertTrue((skill / "SKILL.md").is_file())
         self.assertIn("allow_implicit_invocation: false", (skill / "agents/openai.yaml").read_text())
 
+    def test_cloud_intake(self):
+        self.run_setup()
+        rules = (self.root / "AGENTS.md").read_text()
+        self.assertIn("클라우드 작업 분류와 스킬 자동 선택", rules)
+        self.assertIn("invocable", rules)
+        link = runpy.run_path(HERE / "workspace.py")["link_workspace_rules"]
+        link(self.home)
+        entry = self.home / "AGENTS.md"
+        self.assertIn("$CODEX_HOME/AGENTS.md", entry.read_text())
+        entry.write_text("local")
+        link(self.home)
+        self.assertEqual(entry.read_text(), "local")
+
     def test_paste(self):
         del self.env["CODEX_HOME"]
         self.run_setup()
