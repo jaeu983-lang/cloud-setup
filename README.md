@@ -53,7 +53,27 @@ Python 3.11 이상과 Git을 권장한다. 기존 TOML 설정을 병합할 때�
 
 ### 클라우드
 
-해당 설치본 전체를 환경의 Setup script에 넣는다. 기존 다른 설치 단계는 보존한다. GitHub를 갱신해도 이미 붙여 넣은 설치본은 자동으로 바뀌지 않는다. 환경 변경을 저장하고 새 세션에서 모델과 지침을 확인한다. 관리형 대화는 화면에서 지정한 모델이 우선할 수 있다.
+도구에 맞는 아래 내용을 환경의 Setup script에 넣는다. 두 설치본을 바꿔 쓰지 않으며 기존 다른 설치 단계는 보존한다.
+
+Claude Code
+
+```bash
+set -eo pipefail
+curl -fsSL https://raw.githubusercontent.com/jaeu983-lang/cloud-setup/main/setup.sh | bash
+python3 -I "$HOME/.claude/bin/doctor.py"
+```
+
+Codex
+
+```bash
+set -eo pipefail
+curl -fsSL https://raw.githubusercontent.com/jaeu983-lang/cloud-setup/main/codex/setup.sh | bash
+python3 -I "${CODEX_HOME:-$HOME/.codex}/bin/doctor.py"
+```
+
+설치할 때마다 `main`의 최신본을 받으므로 갱신할 때 다시 붙여 넣지 않는다. 설치 결과가 캐시된 환경에는 늦게 반영될 수 있고, 이미 열린 세션에는 적용되지 않는다. 저장소가 비공개로 바뀌거나 GitHub에 연결할 수 없으면 설치가 실패한다. 이때는 설치본 전체를 붙여 넣는다. 붙여 넣은 설치본은 자동으로 바뀌지 않는다.
+
+환경 변경을 저장하고 새 세션에서 모델과 지침을 확인한다. 관리형 대화는 화면에서 지정한 모델이 우선할 수 있다.
 
 - Claude Code는 `~/.claude`에 지침과 설정, 읽기 전용 검토자 `opus-reviewer`, 작업자 `worker`, 시작 훅을 설치한다. 클라우드에서는 기존 Kairos 시작 훅을 유지하고, 없는 Codex·OpenCode CLI와 ponytail 플러그인 설치를 시도한다. 설치 결과는 실행 출력에 나온다.
 - Claude Code는 시작 훅에서 로그인 주소나 코드를 출력하지 않는다. Astra를 호출할 때 Codex CLI 로그인을 확인한다. 본인만 보는 터미널에서 `codex login --device-auth`로 승인할 수 있다. 재사용 중인 분할 로그인 변수 `CODEX_AUTH_1`부터 `CODEX_AUTH_3`까지는 Claude 클라우드에서만 복원한다. 기존 인증 파일은 덮어쓰지 않는다. 이 변수들은 계정 접근 권한을 가지므로 명령에 노출될 수 있는 공유 환경에 넣지 않는다.
