@@ -1,0 +1,151 @@
+"""Run every generated bundle offline. Windows payloads run under the host Python."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+from build import generate, install
+
+
+class Targets(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="install test ")
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        self.env = dict(HOME=tmp.name, USERPROFILE=tmp.name, CODEX_HOME=str(self.home / "custom"),
+                        PATH=os.environ["PATH"], LANG="C.UTF-8", CLAUDE_SETUP_TOOLS="off",
+                        CLAUDE_SETUP_SKILLS="off", CODEX_SETUP_SKILLS="off", CODEX_SETUP_CLAUDE="off")
+        if os.name == "nt":
+            self.env["SystemRoot"] = os.environ["SystemRoot"]
+
+    def run_bundle(self, agent, platform, ok=True):
+        path = generate.ROOT / generate.TARGETS[agent, platform]
+        cmd = ["bash"] if platform == "cloud" else [sys.executable, "-X", "utf8", "-I"]
+        p = subprocess.run([*cmd, path], env=self.env, cwd=self.home, capture_output=True, timeout=20)
+        self.assertEqual(p.returncode == 0, ok, p.stderr.decode(errors="replace"))
+        return p.stdout.decode()
+
+    def test_rebuild(self):
+        for (agent, platform), name in generate.TARGETS.items():
+            data = (generate.ROOT / name).read_bytes()
+            self.assertLessEqual(len(data), 65536)
+            self.assertEqual(data, generate.build(agent, platform).encode())
+
+    def check_pair(self, platform):
+        claude = self.home / ".claude"
+        claude.mkdir()
+        settings = claude / "settings.json"
+        hook = {"type": "command", "command": "echo user"}
+        config = {"theme": "dark", "statusLine": hook, "model": "old",
+                  "hooks": {"SessionStart": [{"hooks": [hook]}]},
+                  "modelSettings": {"claude-opus-5-6": {"extra": 1}}}
+        settings.write_text(json.dumps(config))
+        for agent in ("claude", "codex"):
+            self.run_bundle(agent, platform)
+            self.assertIn("신규 0개, 갱신 0개", self.run_bundle(agent, platform))
+        data = json.loads(settings.read_text(encoding="utf-8"))
+        self.assertEqual(data["model"], "claude-opus-5-6")
+        self.assertEqual(data["modelSettings"][data["model"]], {"effortLevel": "low", "extra": 1})
+        self.assertEqual(data["theme"], "dark")
+        self.assertEqual(data["statusLine"], hook)
+        self.assertEqual(len(data["hooks"]["SessionStart"]), 3 if platform == "cloud" else 2)
+        self.assertTrue((claude / "bin/session_start.sh").exists())
+        self.assertEqual((claude / "ponytail-statusline.ps1").exists(), platform == "windows")
+        self.assertIn("astra_medium: design diagnose review", (claude / "MODELS.md").read_text())
+        reviewer = (claude / "agents/opus-reviewer.md").read_text()
+        self.assertIn("model: claude-opus-5-6\neffort: low\ntools: Read, Grep, Glob", reviewer)
+        self.assertIn("opus-reviewer", (claude / "skills/astra/SKILL.md").read_text())
+        rules = (self.home / "custom/AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("별도 GPT-6.3 Astra(gpt-6.3-astra, medium)", rules)
+        self.assertIn("DeepSeek", rules)
+        self.assertNotIn("opus-reviewer", rules)
+        self.assertNotIn("astra.sh", (self.home / ".agents/skills/astra/SKILL.md").read_text(encoding="utf-8"))
+        self.assertFalse((self.home / "custom/auth.json").exists())
+
+    def test_cloud_pair(self):
+        self.check_pair("cloud")
+
+    def test_windows_pair(self):
+        self.check_pair("windows")
+
+    def test_upgrade_and_conflict(self):
+        files = {"one.md": b"v1\n", "two.md": b"original"}
+        root = self.home / "test"
+        apply = lambda: install.apply(files, root, self.home, {}, "windows")
+        apply()
+        first = root / "one.md"
+        first.write_bytes(b"\xef\xbb\xbfv1\r\n")
+        files["one.md"] = b"v2\n"
+        apply()
+        self.assertEqual(first.read_bytes(), files["one.md"])
+        files["one.md"] = b"v3\n"
+        (root / "two.md").write_bytes(b"edited")
+        with self.assertRaises(SystemExit):
+            apply()
+        self.assertEqual(first.read_bytes(), b"v2\n")
+        self.assertEqual((root / "two.md").read_bytes(), b"edited")
+
+    def test_config_version_change(self):
+        path = self.home / "config.toml"
+        other = b'# custom\n[profiles.work]\nmodel = "user"\n'
+        path.write_bytes(other)
+        for effort in ("low", "medium"):
+            header = f'model = "astra"\nmodel_reasoning_effort = "{effort}"\n'.encode()
+            install.apply({"config.toml": header}, self.home, self.home, {}, "cloud")
+            self.assertEqual(path.read_bytes(), header + other)
+        path.write_bytes(path.read_bytes().replace(b"medium", b"high"))
+        with self.assertRaises(SystemExit):
+            install.apply({"config.toml": header}, self.home, self.home, {}, "cloud")
+
+    def test_rollback(self):
+        path = self.home / "first"
+        path.write_bytes(b"old")
+        legacy = {"first": [install.digest(b"old")]}
+        write = install.replace
+
+        def fail_last(path, old, data):
+            if path.name == "last":
+                raise OSError("disk full")
+            write(path, old, data)
+
+        with mock.patch.object(install, "replace", fail_last), self.assertRaises(OSError):
+            install.apply(dict(first=b"new", created=b"new", last=b"x"),
+                          self.home, self.home, legacy, "cloud")
+        self.assertEqual(path.read_bytes(), b"old")
+        self.assertFalse((self.home / "created").exists())
+        self.assertFalse((self.home / ".cloud-setup-manifest.json").exists())
+
+    @unittest.skipUnless(os.name == "posix", "legacy Linux links")
+    def test_legacy_link(self):
+        root = self.home / ".claude"
+        target = self.home / ".agents/skills/architect"
+        target.mkdir(parents=True)
+        (target / "SKILL.md").write_bytes(b"preserved")
+        link = root / "skills/architect"
+        link.parent.mkdir(parents=True)
+        link.symlink_to(target)
+        files = {"skills/architect/SKILL.md": b"new", "skills/architect/sub/file": b"new"}
+        self.assertEqual(install.preserve_legacy_links(files, root, self.home), {})
+        self.assertEqual((target / "SKILL.md").read_bytes(), b"preserved")
+        link.unlink()
+        link.symlink_to(self.home)
+        with self.assertRaises(SystemExit):
+            install.apply(install.preserve_legacy_links(files, root, self.home), root, self.home, {}, "cloud")
+
+    def test_no_recursive_review(self):
+        self.run_bundle("claude", "cloud")
+        self.run_bundle("codex", "cloud")
+        self.env["CLOUD_SETUP_REVIEWER"] = "1"
+        for cmd in (["bash", self.home / ".claude/bin/astra.sh", "review"],
+                    [sys.executable, "-I", self.home / "custom/bin/opus_review.py"]):
+            p = subprocess.run(cmd, env=self.env, input=b"brief", capture_output=True)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertTrue(b"Nested review" in p.stdout or "중첩 검토".encode() in p.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

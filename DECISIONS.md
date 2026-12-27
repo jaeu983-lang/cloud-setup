@@ -12,9 +12,13 @@
 - 2026-12-27 (사용자) Codex 주 작업은 Astra가 맡는다. 독립 검토만 Opus 5.6에 요청하고, 호출할 수 없으면 별도 Astra 에이전트가 맡는다.
 - 2026-12-27 (사용자) Codex의 Claude 독립 검토는 장기 구독 토큰을 실행 시 HTTP 시크릿으로 연결해 사용한다. 작업마다 로그인을 요구하지 않는다.
 
+- 2026-12-27 (사용자) PC와 클라우드에서 Claude Code와 Codex를 함께 쓸 수 있도록 공통 규칙, 도구별 역할, 플랫폼별 경로와 훅을 분리한다.
+- 2026-12-27 (사용자) Claude Code의 주 작업과 중요 판단은 Opus 5.6 Low, 검토는 Astra 6.3 Medium이 맡는다. Astra 검토가 불가능하면 별도 Opus 5.6 Low가 검토한다. 기존의 검토 생략 규칙을 대체한다.
+- 2026-12-27 (사용자) Codex의 주 작업은 Astra 6.3 Low, 중요한 판단은 Medium으로 한다. 검토는 Opus 5.6 Low에 맡기고 실패 시 별도 Astra 6.3 Medium으로 전환한다. 양쪽 모두 DeepSeek는 지정 시에만 사용한다.
+
 ## 규칙 본문에서 옮긴 날짜
 
-모두 사용자 결정이다. 규칙의 내용은 `pc/`의 해당 파일에 있다.
+모두 사용자 결정이다. 현재 규칙은 `common/`, `claude/`, `codex/`와 `platforms/`에 있다.
 
 | 날짜 | 규칙 | 자리 |
 |---|---|---|
@@ -27,7 +31,7 @@
 | 2026-12-03 | `Y:` 드라이브는 모든 프로젝트에서 읽기 전용 | CLAUDE.md Repo hygiene |
 | 2026-12-24 | GPT는 `gpt-6.3-astra`만, Astra를 정해진 시점에 부름, DeepSeek는 기본 역할이 아님 | MODELS.md, CLAUDE.md Delegation |
 | 2026-12-26 | 설명서를 쓰기 전에 user-guide-writing.md를 읽음 | CLAUDE.md Documents |
-| 2026-12-26 | 클라우드에 ponytail이 없으면 pstack 원칙 두 개가 대신함 | only/CLOUD.md |
+| 2026-12-26 | 클라우드에 ponytail이 없으면 pstack 원칙 두 개가 대신함 | platforms/cloud/CLOUD.md |
 
 ## DeepSeek 규칙의 근거가 된 측정
 

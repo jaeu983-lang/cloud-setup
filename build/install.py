@@ -1,0 +1,263 @@
+"""Standalone payload installer. Run via the generated setup script."""
+import io
+import hashlib
+import json
+import stat
+import os
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+import tempfile
+
+
+def skill_files(repo, pin, policy, legacy):
+    # Read the pinned tree without checking out or running any upstream scripts.
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+        def git(*args):
+            return subprocess.run(
+                ["git", *args], cwd=tmp, check=True, capture_output=True, timeout=60,
+                env=dict(env, GIT_TERMINAL_PROMPT="0")).stdout
+
+        git("init", "-q")
+        git("fetch", "-q", "--depth=1", f"https://github.com/{repo}.git", pin)
+        archive = git("archive", "--format=tar", pin, "skills", "LICENSE")
+    result = {}
+    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as tree:
+        for item in tree:
+            if item.isdir():
+                continue
+            path = Path(item.name)
+            if not item.isfile() or path.is_absolute() or ".." in path.parts:
+                raise ValueError("잘못된 스킬 경로")
+            if item.name == "LICENSE":
+                name = "rules/licenses/" + repo.split("/")[1]
+            elif len(path.parts) >= 3 and path.parts[0] == "skills":
+                skill = path.parts[1]
+                if skill == "setup-pstack" or policy.get(skill) == "off":
+                    continue
+                name = ".agents/" + item.name
+            else:
+                continue
+            result[name] = tree.extractfile(item).read()
+    for name in list(result):
+        if not name.endswith("/SKILL.md"):
+            continue
+        folder = name.removesuffix("SKILL.md")
+        skill = Path(folder).name
+        if repo == "backnotprop/pstack":
+            allowed = policy.get(skill, "invocable") == "invocable"
+            flag = b"disable-model-invocation: true\n"
+            unlocked = result[name].replace(flag, b"", 1)
+            if allowed:
+                result[name] = unlocked
+            else:
+                # Legacy Claude put this key first, ahead of the name.
+                legacy[name] = [digest(unlocked.replace(b"---\n", b"---\n" + flag, 1))]
+                if flag not in result[name]:
+                    result[name] = unlocked.replace(b"---\n", b"---\n" + flag, 1)
+        elif skill == "ponytail-task-to-pr":
+            allowed = False
+        else:
+            continue
+        yaml = folder + "agents/openai.yaml"
+        if yaml in result:
+            legacy[yaml] = [digest(result[yaml])]
+        result[yaml] = (
+            b"policy:\n  allow_implicit_invocation: " + (b"true" if allowed else b"false") + b"\n")
+    return result
+
+
+def digest(data):
+    try:
+        data = data.decode("utf-8-sig").replace("\r\n", "\n").encode()
+    except UnicodeDecodeError:
+        pass
+    return hashlib.sha256(data).hexdigest()
+
+
+def current(path):
+    for part in (path, *path.parents):
+        if part.is_symlink() or (os.name == "nt" and os.path.lexists(part)
+                                 and part.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+            raise SystemExit(f"링크가 있습니다. 설치 중단 {part}")
+    if not os.path.lexists(path):
+        return None
+    if not path.is_file():
+        raise SystemExit(f"일반 파일이 아닙니다. 설치 중단 {path}")
+    return path.read_bytes()
+
+
+def merge_config(name, old, wanted, previous):
+    if name == "config.toml":
+        if not old or old == wanted:
+            return wanted
+        import tomllib
+        text = old.decode("utf-8-sig")
+        existing = tomllib.loads(text)
+        desired = tomllib.loads(wanted.decode())
+        # Only replace a verbatim, previously installed header. Preserve user tables and comments.
+        header = "".join(text.splitlines(keepends=True)[:len(desired)])
+        if digest(header.encode()) in previous:
+            result = wanted + text[len(header):].encode()
+        else:
+            additions = []
+            for key, value in desired.items():
+                if key in existing and existing[key] != value:
+                    raise SystemExit(f"config.toml의 {key} 값이 다릅니다. 기존 설정 보존")
+                if key not in existing:
+                    additions.append(f'{key} = "{value}"\n')
+            result = ("".join(additions) + text).encode() if additions else old
+        if tomllib.loads(result.decode("utf-8-sig")) != {**existing, **desired}:
+            raise SystemExit("config.toml 병합 실패")
+        return result
+    data = json.loads(old.decode("utf-8-sig")) if old else {}
+    settings = json.loads(wanted)
+    for k in ("model", "effortLevel"):
+        data[k] = settings[k]
+    for model, values in settings["modelSettings"].items():
+        data.setdefault("modelSettings", {}).setdefault(model, {}).update(values)
+    starts = data.setdefault("hooks", {}).setdefault("SessionStart", [])
+    for hook in settings["hooks"]["SessionStart"]:
+        cmd = hook["hooks"][0]["command"]
+        if not any(h.get("command") == cmd for group in starts for h in group.get("hooks", [])):
+            starts.append(hook)
+    for k in ("autoCompactWindow", "statusLine"):
+        if k in settings:
+            data.setdefault(k, settings[k])
+    for k, v in settings.get("env", {}).items():
+        data.setdefault("env", {}).setdefault(k, v)
+    if old and data == json.loads(old.decode("utf-8-sig")):
+        return old
+    return (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode()
+
+
+def replace(path, old, new):
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=path.parent) as stage:
+        target = Path(stage) / "next"
+        target.write_bytes(new)
+        target.chmod(0o700 if path.suffix == ".sh" else 0o600)
+        if current(path) != old:
+            raise RuntimeError(f"설치 중 파일이 변경되었습니다. {path}")
+        if old is None:
+            os.link(target, path)
+        else:
+            os.replace(target, path)
+
+
+def preserve_legacy_links(extra, root, home):
+    # The previous shell installer linked each pstack folder by absolute path.
+    # Leave those folders unmanaged, never write through a link.
+    keep = set()
+    for name in extra:
+        if not name.startswith("skills/") or not name.endswith("/SKILL.md"):
+            continue
+        folder = Path(name).parent
+        link = root / folder
+        target = home / ".agents" / folder
+        if link.is_symlink() and link.readlink() == target and current(target / "SKILL.md") is not None:
+            keep.add(folder)
+    if keep:
+        print(f"이전 pstack 링크 {len(keep)}개 보존. 연결된 폴더의 자동 갱신 생략")
+    return {k: v for k, v in extra.items() if not keep.intersection(Path(k).parents)}
+
+
+def apply(files, root, home, legacy, platform):
+    manifest = root / ".cloud-setup-manifest.json"
+    saved = current(manifest)
+    known = json.loads(saved) if saved else {}
+    changes = []
+    for name, data in files.items():
+        if Path(name).anchor or ".." in Path(name).parts or "\\" in name or ":" in name:
+            raise SystemExit("잘못된 경로")
+        path = (home if name.startswith(".agents/") else root) / name
+        old = current(path)
+        if name in ("config.toml", "settings.json"):
+            desired = data
+            data = merge_config(name, old, data, (known.get(name), *legacy.get(name, [])))
+            if name == "config.toml":
+                known[name] = digest(desired)
+        else:
+            match = digest(old) if old is not None else None
+            if old is not None and match not in (digest(data), known.get(name), *legacy.get(name, [])):
+                if platform == "windows" and name in ("bin/session_start.sh", "ponytail-statusline.ps1"):
+                    print(f"사용자 스크립트 보존 {path}")
+                    continue
+                raise SystemExit(f"기존 파일을 보존합니다. 설치 중단 {path}")
+            known[name] = digest(data)
+            if match == known[name] and path.suffix != ".sh":
+                continue
+        if old != data:
+            changes.append((path, old, data))
+    state = (json.dumps(known, sort_keys=True, indent=2) + "\n").encode()
+    created = sum(not old for _, old, _ in changes)
+    updated = len(changes) - created
+    if saved != state:
+        changes.append((manifest, saved, state))
+    done = []
+    try:
+        for change in changes:
+            replace(*change)
+            done.append(change)
+    except BaseException:
+        for path, old, data in reversed(done):
+            if current(path) == data:
+                if old is None:
+                    path.unlink()
+                else:
+                    replace(path, data, old)
+        raise
+    print(f"설정 파일 확인 완료. 신규 {created}개, 갱신 {updated}개.")
+
+
+def install(files, pins, legacy, agent, platform):
+    for name in ("CLAUDE_CODE_OAUTH_TOKEN", "OPENCODE_API_KEY", "ANTHROPIC_API_KEY",
+                 "OPENAI_API_KEY", "CODEX_AUTH_1", "CODEX_AUTH_2", "CODEX_AUTH_3"):
+        os.environ.pop(name, None)
+    home = Path.home()
+    codex = agent == "codex"
+    root = Path(os.getenv("CODEX_HOME") or home / ".codex") if codex else home / ".claude"
+    if not home.is_absolute() or not root.is_absolute() or ".." in root.parts:
+        raise SystemExit("설치 위치에는 절대 경로가 필요합니다.")
+    if codex and os.path.lexists(root / "AGENTS.override.md"):
+        raise SystemExit("AGENTS.override.md가 우선 적용됩니다. 설치 중단")
+    policy = {}
+    for line in files["rules/skills-policy.tsv" if codex else "skills-policy.tsv"].splitlines():
+        fields = line.split("\t")
+        if len(fields) >= 3 and fields[1] == "pstack":
+            policy[fields[0]] = fields[2]
+    files = {name: data.encode() for name, data in files.items()}
+    mode = os.getenv(agent.upper() + "_SETUP_SKILLS", "auto")
+    if mode not in ("auto", "off", "required"):
+        raise SystemExit("스킬 설치 모드는 auto, off, required 중 하나입니다.")
+    for repo, pin in pins.items():
+        if mode == "off":
+            print(f"{repo} 외부 설치 생략")
+            continue
+        try:
+            extra = skill_files(repo, pin, policy, legacy)
+        except (OSError, subprocess.SubprocessError):
+            if mode == "required":
+                raise SystemExit(f"{repo} 다운로드 실패")
+            print(f"경고: {repo} 다운로드 실패. 해당 스킬 설치 생략")
+            continue
+        if not codex:
+            extra = {k.removeprefix(".agents/"): v for k, v in extra.items()
+                     if not k.endswith("/agents/openai.yaml")}
+            extra = preserve_legacy_links(extra, root, home)
+        if files.keys() & extra.keys():
+            raise SystemExit(f"{repo} 스킬 경로 중복")
+        files.update(extra)
+        print(f"{repo} {pin[:10]} 스킬 {sum(k.endswith('/SKILL.md') for k in extra)}개 확인")
+    apply(files, root, home, legacy, platform)
+    if codex and os.getenv("CODEX_SETUP_CLAUDE") != "off":
+        try:
+            subprocess.run([sys.executable, "-I", root / "bin/opus_review.py", "--install"],
+                           check=True, timeout=180, capture_output=True)
+        except (OSError, subprocess.SubprocessError):
+            print("Claude Code 설치 또는 버전 확인 실패. 독립 검토는 별도 Astra로 진행하세요.")
+    if not codex and platform == "cloud" and os.getenv("CLAUDE_SETUP_TOOLS") != "off":
+        subprocess.run(["bash", root / "bin/tools.sh"], check=True)

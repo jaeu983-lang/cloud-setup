@@ -1,0 +1,44 @@
+skill	source	state	plugs_into	reason
+principle-exhaust-the-design-space	pstack	locked	-	결정 6: prototype 경로
+principle-laziness-protocol	pstack	locked	-	결정 2: ponytail·karpathy가 소유
+principle-subtract-before-you-add	pstack	locked	-	결정 2: ponytail·karpathy가 소유
+find-skills	pstack	locked	-	스킬 설치 도구, 사용자가 직접
+setup-pstack	pstack	locked	-	재실행하면 MODELS.md 줄이 지워짐
+diagnosing-bugs	mattpocock-skills	invocable	Bug fix 1-2단계 재현 루프	기법은 이 스킬, 순서는 플레이북
+tdd	mattpocock-skills	invocable	Bug fix 5단계, Feature 4단계	브리프에는 항상 mattpocock-skills:tdd로 적음(맨 tdd는 pstack)
+research	mattpocock-skills	invocable	Investigation 1단계 외부 사실	1차 자료+파일 저장
+domain-modeling	mattpocock-skills	invocable	Feature 1-2단계, Refactoring 2단계 어휘	tdd·grill-with-docs가 Skill로 부르므로 잠글 수 없음
+codebase-design	mattpocock-skills	invocable	Feature 1-2단계, Refactoring 2단계 어휘	tdd가 Skill로 부름, 구조 크기는 ponytail이 결정
+grilling	mattpocock-skills	invocable	grill-me·grill-with-docs 프리미티브	질문은 한 번에 하나(F2)
+wizard	mattpocock-skills	invocable	사용자만 할 수 있는 단계가 멈춤 사유일 때	예: opencode auth login
+writing-for-agents	mattpocock-skills	invocable	Authoring a skill, CLAUDE.md형 문서	구조는 md-structure-principles.md 먼저, 문장은 이 스킬
+ask-matt	mattpocock-skills	invocable	-	사용자 2026-11-30: 전부 호출 가능하게(원본은 사용자만; 게시·푸시 멈춤은 그대로). 옛 이유: 꺼진 스킬을 가리킴, 참고용
+grill-me	mattpocock-skills	invocable	기획 인터뷰	사용자 2026-11-30: 언제나 호출 가능하게(원본은 사용자만)
+grill-with-docs	mattpocock-skills	invocable	기획 단계 설계 인터뷰, 답은 결정 파일에	사용자 2026-11-30: 언제나 호출 가능하게(원본은 사용자만)
+to-spec	mattpocock-skills	invocable	-	사용자 2026-11-30: 전부 호출 가능하게(원본은 사용자만; 게시·푸시 멈춤은 그대로). 옛 이유: 트래커 기본값은 로컬 .scratch/(F7), GitHub 게시는 멈춤
+to-tickets	mattpocock-skills	invocable	-	사용자 2026-11-30: 전부 호출 가능하게(원본은 사용자만; 게시·푸시 멈춤은 그대로). 옛 이유: Multi-phase plan 대신 쓰려면 사용자가 호출, 로컬 트래커
+triage	mattpocock-skills	invocable	-	사용자 2026-11-30: 전부 호출 가능하게(원본은 사용자만; 게시·푸시 멈춤은 그대로). 옛 이유: 이슈 트래커 게시는 멈춤 사항
+wayfinder	mattpocock-skills	off	-	prototype(끔, 결정 6)을 부르고 pstack figure-it-out과 겹침
+setup-matt-pocock-skills	mattpocock-skills	invocable	-	사용자 2026-11-30: 전부 호출 가능하게(원본은 사용자만; 게시·푸시 멈춤은 그대로). 옛 이유: 저장소마다 사용자가 실행
+improve-codebase-architecture	mattpocock-skills	invocable	-	사용자 2026-11-30: 전부 호출 가능하게(원본은 사용자만; 게시·푸시 멈춤은 그대로). 옛 이유: ponytail과 긴장, 호출 때만
+to-questionnaire	mattpocock-skills	invocable	-	사용자 2026-11-30: 전부 호출 가능하게(원본은 사용자만; 게시·푸시 멈춤은 그대로). 옛 이유: 겹치지 않음
+setup-ts-deep-modules	mattpocock-skills	invocable	-	사용자 2026-11-30: 전부 호출 가능하게(원본은 사용자만; 게시·푸시 멈춤은 그대로). 옛 이유: 겹치지 않음
+writing-beats	mattpocock-skills	invocable	-	사용자 2026-11-30: 전부 호출 가능하게(원본은 사용자만; 게시·푸시 멈춤은 그대로). 옛 이유: 겹치지 않음
+writing-fragments	mattpocock-skills	invocable	-	사용자 2026-11-30: 전부 호출 가능하게(원본은 사용자만; 게시·푸시 멈춤은 그대로). 옛 이유: 겹치지 않음
+writing-shape	mattpocock-skills	invocable	-	사용자 2026-11-30: 전부 호출 가능하게(원본은 사용자만; 게시·푸시 멈춤은 그대로). 옛 이유: 겹치지 않음
+code-review	mattpocock-skills	locked	-	내장 code-review와 이름 겹침, 검토는 briefs.md가 소유
+git-guardrails-claude-code	mattpocock-skills	locked	-	얼어붙은 misc, settings 훅 수정이라 승인 사항
+migrate-to-shoehorn	mattpocock-skills	locked	-	얼어붙은 misc, 일회성
+setup-pre-commit	mattpocock-skills	locked	-	얼어붙은 misc, 일회성
+prototype	mattpocock-skills	off	-	결정 6: prototype 버림
+implement	mattpocock-skills	off	-	pstack Feature·swarm과 같은 일, 자동 커밋은 메인 소유
+implement-spec	mattpocock-skills	off	-	pstack Feature·swarm과 같은 일, 통합 브랜치·병합 에이전트
+chief-of-staff	mattpocock-skills	off	-	autonomous-run·swarm과 겹침, 모델 배정과 충돌
+claude-handoff	mattpocock-skills	off	-	pause-safely·session-pickup과 겹침
+handoff	mattpocock-skills	off	-	agentmemory:handoff와 이름 충돌
+retro	mattpocock-skills	off	-	reflect·correct와 겹침
+loop-me	mattpocock-skills	off	-	grilling 변종
+wait-what	mattpocock-skills	off	-	pstack bro와 겹침
+teach	mattpocock-skills	off	-	pstack teach와 이름 충돌
+pr	mattpocock-skills	off	-	PR 본문 형식이 worker.md·opening-a-pr.md와 충돌
+scaffold-exercises	mattpocock-skills	off	-	과정 제작자용, 무관

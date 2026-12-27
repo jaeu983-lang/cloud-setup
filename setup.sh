@@ -1,793 +1,682 @@
-#!/bin/bash
-# Setup script of the cloud environment: Claude Code settings for every repository, and the Codex and OpenCode CLIs.
-# Built by build_setup.py in the cloud-setup repository; change the files there, not this text. It holds no key and no sign-in.
-# Whatever fails here, the session still starts. Log: ~/.claude/setup.log
-C="$HOME/.claude"; S="$HOME/.agents/skills"
-mkdir -p "$C" "$S" "$C/skills"
-put() { mkdir -p "$(dirname "$C/$1")"; cat > "$C/$1"; }
-
-codex_cli() { npm install -g --no-fund --no-audit @openai/codex@0.180.0 >/dev/null 2>&1 && echo "codex: ok" || echo "codex: FAILED"; }
-# npm fetches four builds of 270 MB; only the one copied to bin/ is used.
-opencode_cli() {
-  npm install -g --no-fund --no-audit @opencode/cli@2.6.7 >/dev/null 2>&1; rm -rf "$(npm root -g)/@opencode/cli/node_modules"
-  opencode --version >/dev/null 2>&1 && echo "opencode: ok" || echo "opencode: FAILED"
-}
-
-# The pstack skills come from their public source, at the version the PC has. Which ones Claude may call by itself is the user's choice.
-pstack() {
-  local t; t=$(mktemp -d)
-  if git -C "$t" init -q && git -C "$t" fetch -q --depth 1 https://github.com/backnotprop/pstack.git c81f1bf680803f9e3f0cade6adb62593f43fb61f && git -C "$t" checkout -q FETCH_HEAD && cp -r "$t/skills/." "$S/"; then
-    local n
-    for d in "$S"/*/; do
-      n=$(basename "$d"); sed -i '2,/^---\r*$/{/^disable-model-invocation:/d}' "$d/SKILL.md"
-      case " principle-exhaust-the-design-space principle-laziness-protocol principle-subtract-before-you-add find-skills setup-pstack " in *" $n "*) sed -i '1a disable-model-invocation: true' "$d/SKILL.md" ;; esac
-      [ "$n" = setup-pstack ] || [ -e "$C/skills/$n" ] || ln -s "$S/$n" "$C/skills/$n"
-    done
-    echo "pstack: ok, $(ls "$S" | wc -l) skills"
-  else echo "pstack: FAILED"; fi
-  rm -rf "$t"
-}
-
-# Ponytail from its public source at one version, not the newest. Its task board, band and status line offer are off: the workspace is thrown away.
-ponytail() {
-  local p="$HOME/.agents/ponytail"
-  mkdir -p "$p" && git -C "$p" init -q && timeout 60 git -C "$p" fetch -q --depth 1 https://github.com/DietrichGebert/ponytail.git 4b36f09c2754e7663f93afe1ee8b79b684e59356 && git -C "$p" checkout -qf FETCH_HEAD &&
-    timeout 60 claude plugin marketplace add "$p" </dev/null >/dev/null 2>&1 && timeout 60 claude plugin install ponytail@ponytail --config ledger=false </dev/null >/dev/null 2>&1 &&
-    echo off > "$C/.ponytail-band" && : > "$C/.ponytail-statusline-nudged" && echo "ponytail: ok" || echo "ponytail: FAILED"
-}
-
-put MODELS.md <<'EOF_7f3a'
-Level: L2  Parent: CLAUDE.md#precedence
-
-# Model assignment
-
-Owner of every model name and effort level. Other files cite roles, not models. When each role is called: CLAUDE.md Delegation. How Astra is called: skill `astra`.
-
-**Opus always runs at low effort; GPT means only `gpt-6.3-astra`, at low or medium, never higher.** This beats every other effort value for them, including those in project files and skills. Only the user changes it. Enforced in `settings.json` `modelSettings` (one line per model version; newer models ignore the top-level `effortLevel`) and in `agents/worker.md`.
-
-## Who does what
-
-| Role | Who | How it runs |
-|---|---|---|
-| Lead: requirements, design, implementation, integration, final verdict | main session (the user's choice of model; opus by default) | directly |
-| Design challenge, root cause, review (rule documents included) | Astra medium | skill `astra`: `design`, `diagnose`, `review` |
-| Test writing | Astra low; `worker` only when Astra cannot run | skill `astra`: `test` |
-| Bulk reading, running a check, parallel lane | Astra low | skill `astra`: `read`, `verify`, `build` |
-| The row above, when the piece needs judgment, the network or Claude's tools, or Astra cannot run | opus low | `Agent`, type `worker` |
-| Quick search for where something is | haiku | `Agent`, type `Explore` |
-
-fable and sonnet run only when the user names them. If main itself is fable, implementation goes to `worker` on opus.
-
-## Astra
-astra_model: gpt-6.3-astra
-astra_medium: design diagnose review
-astra_low: test read verify build
-- `astra.sh` reads these three lines and refuses an effort above medium. A `review` of what Astra built or wrote is a fresh call. The Codex plugin's `/codex:rescue` command and `codex-rescue` agent can write and pin no model, so they run only when the user calls them.
-
-## pstack and Pocock role lines
-pstack slugs (`claude-opus-5-5-...`) are not accepted by `Agent`; read each line as below. Do not run setup-pstack (it would delete lines it does not know).
-
-| Line | Read as |
-|---|---|
-| `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose` | main; a split-off lane as in the table above |
-| `swarm workers`, `investigation`, verification | Astra low; never verified by the call or worker that produced it |
-| `interrogate reviewers`, `arena runners` | opus low and Astra medium (it answers in its reply; main runs its repros and applies its patch) |
-| `arena cross-judge pool` | Astra medium in a fresh call, candidates labelled without model names; main picks |
-| Pocock skills | the line of the playbook they run in; conversational ones run in main |
-
-## The user names a model
-A model the user names for a task ("Opus가 검증", "Fable이 검토") is used for that task; only the model changes. Changing a default: the user says so, main edits that one line here and records it with the date in DECISIONS.md of the `cloud-setup` repository.
-
-## DeepSeek
-ds_model: opencode-go/deepseek-v4.1-flash
-Not a default role. It runs only where the user or a project's own file names DeepSeek or `ds.sh`; dispatch rules: `~/.claude/deepseek.md`. If it is unavailable or fails twice, `worker` takes the job.
-EOF_7f3a
-put REPORTING.md <<'EOF_7f3a'
-Level: L2  Parent: CLAUDE.md#precedence
-
-# Reporting
-
-Reports to the user are **one outcome sentence, then one table** in the user's language. Pick the single form that fits; never stack several. No narration of steps, no relaying of each worker result. Details go to a file; the report links it.
-
-Speak only when one of these is true: a decision the user must make · a blocker · a mistake to own · a stage finished · a request that reads two ways (CLAUDE.md Don't block on the user). Otherwise keep working.
-
-| Form | Use when | Columns (Korean labels) |
-|---|---|---|
-| **Card** 카드형 | one thing finished, or one mistake owned | 항목 · 내용 — rows: 결과 / 바뀐 것 / 확인 안 된 것 / 다음 |
-| **List** 리스트형 | several items of the same kind (commits, findings, files) | 항목 · 상태 · 한 줄 |
-| **Kanban** 칸반형 | progress across parallel lanes | 줄(저장소·작업) · 대기 · 진행 중(모델) · 리뷰 · 완료 |
-| **Playbook** 플레이북형 | a plan or procedure about to run | 순서 · 할 일 · 담당(모델) · 멈춤 조건 |
-| **Prototype** 프로토타입형 | variants compared, or options to choose between | 안 · 얻는 것 · 대가 · 근거 · 선택 — a question only if the user must choose |
-
-Rules for every form:
-- Cells hold facts: names, numbers, file links, a few words. Reasoning goes in one sentence above or below, not in cells.
-- Every number says whether it is measured or estimated, and what it rests on (a test run, a file, a count). A number that varies between runs (timing, pass rate) also gives its run count and spread and whether a cap was hit; if the spread exceeds the effect, call it inconclusive. A project's own pass rule (e.g. the Atlas gate) is reported by that rule.
-- Unverified things are always shown (a row or a column), never dropped to keep the table short.
-- Say which model did the work when workers are listed (model names: MODELS.md).
-- At most about 8 rows; if more, show the ones that need the user and give a count for the rest.
-- A plugin's required closing lines go into the 확인 안 된 것 row, not after the table.
-- pstack's goal restatement and principle naming (poteto-mode SKILL.md) are not separate lines: the outcome sentence carries the goal, and a principle is named only where it changed a decision.
-- A decision request ends with exactly one question and the recommended answer.
-- A status request ("남은 일", "현재 상황"): the sentence says what waits on the user, or that nothing does; then the Kanban table. A failed or unverified item is marked 실패 or 확인 안 됨 in its cell; nothing that waits on the user sits under 완료.
-
-Worker → main reports are not tables (form: agents/worker.md).
-EOF_7f3a
-put briefs.md <<'EOF_7f3a'
-Level: L2  Parent: CLAUDE.md#precedence
-
-# Kickoff templates
-
-Main fills the `<...>` fields. Models and effort: MODELS.md, not written here. Agent calls use type `worker`, whose standing rules and report form are in `~/.claude/agents/worker.md`; with any other agent type the kickoff's first line is `Read ~/.claude/agents/worker.md before anything else.` `bin/astra.sh` finds the rules it sends to Astra by the headings below, so a renamed heading needs the script changed too. Order: as in a job.
-
-## Common head (first lines of every Agent template)
-```
-Decision file (part of your bar): <path>
-Goal: <one sentence>
-Checkout/worktree: <path>. Interpreter: <path>. Test command: <cmd>. Do not touch: <paths>.
-Decisions that apply (quote each): <list>
-```
-Add to the head when the job writes or reviews durable md files: `Read ~/.claude/md-structure-principles.md first; tag findings by its five principles.`
-
-## Investigation
-```
-<head>
-Task: answer <question>. Paths: <paths>. Shape of answer: <exact shape>. Results file (the only file you may write): <path>
-```
-- Answer the question asked; do not review, redesign or suggest changes unless asked.
-- file:line for every fact read, the command for every fact run; anything else marked inferred; say what you could not find or did not read.
-- For a "why" question answer from the record first (git log, plan and decision files, ledgers) and say what the record does not answer.
-- Bash only to read (git status/diff/log, listing, read-only scripts the brief names); no commits, no test suites, no network. Write the named results file even if a general note says not to write report files. Use the given interpreter; if a tool is missing, check the repo docs once and report what you tried.
-- A list goes in the file; the report gives the path and counts.
-
-## Design challenge
-- Attack the design, do not polish it. Look for: an input, state or load that breaks it; an assumption the code or data contradicts; a simpler way with what already exists; a decision it breaks; a result that could look right and be wrong (statistics, thresholds, look-ahead, units).
-- Read the code or data the design touches before judging it.
-- Per objection: BLOCKER (fails the goal or breaks a decision) / FIX / NOTE, the concrete case that goes wrong, evidence as file:line or a calculation, the smallest change that answers it.
-- Verdict first: go / go with fixes / rethink. If a dropped alternative is better, say which and on what evidence. No objection found is a valid answer. End with what you did not check.
-
-## Diagnosis
-- Find the first place the system goes wrong, not where the symptom shows. Do not assume the earlier fixes had the right premise.
-- List the plausible causes, then rule each in or out with evidence: file:line, or a read-only command and its output.
-- Report: the most likely cause and its confidence, the evidence, the one check that would confirm or refute it, the smallest fix, and other places with the same fault. If the evidence does not settle it, say so and name the next observation to make.
-
-## Judgment / design
-```
-<head>
-Goal: <goal>. Files in scope: <list>. Done means: <...>. Output: <code | design document at <path>>
-```
-- Implementation's rules apply. Read the code and its callers first; prefer a mechanism the codebase already has.
-- When the shape is open, compare two (types, signatures, module boundaries) before code; take the one where each state has one owner, each task one way, and callers know least; name the one dropped. If evidence is needed to choose, report a fork (BLOCKED) instead of choosing.
-- Add tests that fail without the change, a negative case included when described.
-- Design document only (no code, no tests): open forks with 2-3 options, a recommendation, the evidence a trial would give; end with a table: each user decision touched, where in the design, kept or broken and why.
-- Report adds: the approach in one sentence, risks.
-
-## Test writing
-```
-<head>
-Requirement (quoted, with its source): <...>. Names and signatures to call: <...>. Worked values and their source: <...>. Test files you may write: <list>. Test command: <cmd>.
-```
-- The code under test is not written yet, or still has the bug. Take every expected value from the requirement or by an independent calculation shown in the test, never from what the present code returns.
-- Test what a caller can observe. Cover the normal case, each boundary the requirement names, and one input that must fail or be refused. The fewest tests that do this.
-- Write only the named test files. Run them on the present code and report which fail and why: a new behaviour or a bug must fail because of what is missing, not because of an import or a typo; a name that does not exist yet is the one allowed cause.
-- Where the requirement leaves a case open, write no test for it; list it as a question.
-
-## Implementation
-```
-<head>
-Task: <change>. Files you may edit: <list>. Done means: <tests/outputs>.
-```
-- Touch only the named files; if another is needed, stop and report it.
-- Smallest change that fully does the job, in the surrounding style. Run the named tests and report real results, including failures.
-- Bug fix: reproduce first; when a test file is named, add the smallest test that fails before and passes after, report both runs. Fix the cause, not where the symptom shows; list other places with the same fault instead of editing them. If no test is practical, name the check you ran.
-- One small unit of a larger job: name the unit, its input, its output and how main will check it. It takes no judgment calls; if the piece needs one, return BLOCKED with the question.
-- No commit, branch switch, stash, or starting/stopping servers unless told. A commit the brief hands you: in the named worktree, with the given trailer, never a merge or push.
-
-## Verification
-```
-<head>
-Verify <result> by running it: <command / UI path>. Expected: <...>. You did not produce this result.
-```
-- Run the real artifact; report what you observed (command, output), not what the code suggests. Change nothing except a named log file. Report DONE (observed as expected) / ISSUES (differs, with the difference) / BLOCKED.
-
-## Review
-```
-<head>
-Review <diff/files> in <repo>. Rules: <list>. Decision file: <path>. Findings file (the only file you may write): <path>
-Do not trust my conclusion: <none given>.
-```
-- First check every decision in the decision file (plus any spec in the design doc under review) that the change touches. A broken decision is a BLOCKER: report it first and quote the decision. If no decision list was given, say so in the not-checked line.
-- BLOCKER = broken user decision, exposed secrets or private data, a named test or command that fails on the change, or a bug a user would hit. Everything else is FIX or NOTE; a problem the change did not cause is a NOTE unless it breaks a decision.
-- Read the diff, its callers and tests. Check: does it do what was asked, break a caller or a stated rule; can each new test fail when behaviour breaks (say whether you ran it against the base); does it assert behaviour, not internals; does a bug fix correct the cause or only guard, retry or swallow.
-- Rule documents (files that agents follow): read `~/.claude/md-structure-principles.md` and tag each finding with its principle. Check every rule of the old version against the new one: kept, moved (where) or dropped (is that stated). Look for two rules that answer one case differently, across files too, and for a trigger no one would notice. A rule lost or reversed without being stated is a BLOCKER.
-- Judge a measured number by REPORTING.md's number rule (run count and spread, else inconclusive; a project pass rule by that rule).
-- Bash only to read (git diff, git log, named tests). No commit. Network only as the brief allows (read-only, named hosts, given count, project client). Write the named findings file even if a general note says not to.
-- "Break it" mode: try to break the change by running it; throwaway scripts only in the scratch folder named; besides broken decisions report only what a run proves, with command and output in the findings file.
-- Comparing variants: score each on the brief's criteria with an evidence line, name as base the easiest to extend, at most two ideas to take from each loser.
-- Report: verdict first (ok / fix first); findings BLOCKER/FIX/NOTE ranked, one or two lines each with file:line and the input or state that goes wrong; one line for what you did not check. No praise or list of fine things.
-
-## External-harness template (used by `ds.sh`; that harness reads no CLAUDE.md or worker.md)
-```
-You are a worker for an orchestrator. Do exactly this task and nothing else.
-Task: <task>. Working folder: <path>. Files you may edit: <list or NONE (read-only)>.
-Forbidden: git push, publish, send, opening a PR, committing, switching branches, deleting anything you did not create, network calls, printing secrets. Read-only jobs: write no file; your reply is the result; never ask for a file to be written and never ask a question (nobody answers). Write jobs: append each finished item to <the output file> as soon as it is done, so a stop keeps it.
-Decisions you must not break (do not skip any): <full quoted list from the decision file>. If the task cannot be done without breaking one, stop and say which.
-Every fact you report needs `path:line "exact quote"`; if you cannot give one, write 확인 안 됨 (unverified) for that statement. Do not guess.
-Test command: <cmd>. Interpreter: <path>.
-Finish with: first word DONE / ISSUES / BLOCKED, then one line per fact, under 120 words, long evidence stays in the reply.
-```
-Main fills this per call from the live decision file and stores no copy. Size and placement of these runs: deepseek.md.
-EOF_7f3a
-put md-structure-principles.md <<'EOF_7f3a'
-Level: L2  Parent: CLAUDE.md#documents
-
-# Structure principles for md files
-
-Five principles, each with a test you can run (user).
-
-Scope: creating, restructuring or reviewing durable documentation and instruction mds (guides, specs, rules, READMEs, CLAUDE.md-type files), one md or a set, and designing structures and operating rules (agent definitions, role splits, evaluation schemes). Not scratch notes, worker findings files, generated reports, or a one-sentence edit.
-
-Language and precedence: CLAUDE.md (Language; Precedence).
-
-## The five principles
-
-| # | Principle | Meaning | Test |
-|---|---|---|---|
-| 1 | 상호배반성 (독립, mutual exclusivity) | Each fact, rule or topic has ONE owner place; others cite it. Parts of a division do not overlap | Any statement restated? Two sections answering the same case? |
-| 2 | 완전성 (포괄, comprehensiveness) | The parts cover the whole scope. An edit loses no case | Every case has a home; after an edit, every removed sentence's content lives somewhere (name where) |
-| 3 | 무모순성 (non-contradiction) | No two statements give different answers for one case; one term, one meaning; numbers agree | Rules touching the same case agree; terms and numbers identical across places |
-| 4 | 위계 (hierarchy) | 1-3 applied along the levels (this is what 정합성 between levels means): (a) the upper rule covers and defines its lower rules (2 within the hierarchy); (b) a lower rule never breaks or empties the upper one (3 within the hierarchy); (c) members of one level keep one basis, one level of abstraction and equal standing (an extension of 1); (d) within one level the strongest member comes first, then in falling order of strength | (a) each upper unit covers all its lower units; (b) each lower rule cites its parent and agrees with it; (c) per level: one basis, one kind and rank; (d) the strongest member first, the rest in falling order |
-| 5 | 특수 규칙 금지 (no ad hoc rules) | (a) An exception is allowed only when it states a generalizable reason, its condition and its scope. (b) No rule added afterwards to let one particular member pass. (c) A few-shot example (a worked sample of a rule) always sits at the lowest level of the hierarchy, under the rule it illustrates; it is never a rule itself and never placed at or above the rule's level | Each exception names its reason, condition and scope; no rule exists only to pass one case |
-
-Known non-coherence, kept on purpose: 4 restates 1-3 along the levels, and 5 is logically a sub-condition of 4, yet both are listed as equals because that is efficient to apply. 5 exists to stop AI slop (rules bolted on to make one case pass). On a violation, fix the rule it came from and what depends on it, not just the wording.
-
-## When writing or restructuring an md
-
-1. Before writing text, state the purpose, the scope and the levels (what is upper, what is lower).
-2. List the cases the document must handle (for 포괄); assign each fact or rule to one owner place (for 상호배반).
-3. Write each rule once at its owner place; elsewhere write only a citation.
-4. Give every lower unit its parent citation; choose one division basis per level and state it in one line if it is not obvious.
-5. Before finishing, run the five tests on what you wrote.
-6. When you delete, shorten, merge or move text, record in one line where its content now lives (포괄). If it lives nowhere, it was lost: restore it or state that it was dropped on purpose and why.
-
-## When reviewing within one md
-
-- Outline the headings. Per level: the division basis, the kind of the members, the order's reason. Mark levels where two bases are mixed.
-- Run the five tests of the table above. Tag each finding with one property and give file:line.
-
-## When reviewing across mds
-
-- Build a map: for each fact or rule, its owner file and the files that cite or restate it.
-- Check gaps: a case that no file owns.
-- Check consistency: the same term, number or rule across files; where two files can collide, which one wins.
-- Check hierarchy: which file is upper, which lower; citations point upward only (pointers such as "see 31" are fine, judged by a person); every citation resolves to an existing section or id.
-- If the project has check scripts for this (for example a hierarchy or coverage check), run them first and review what they cannot see.
-
-## Reporting a review
-
-Findings list in Korean (CLAUDE.md Language): property tag (상호배반성 / 완전성 / 무모순성 / 위계 / 특수 규칙 금지) · file:line · what is wrong · smallest fix. Order by how much each hurts a reader. Say what you did not check. Do not fix findings unless asked, or unless the project's own procedure says to; when you do fix, follow rule 6 above.
-
-## Limits
-
-- The tests are partly judgment. A script can find citations and duplicates by text; whether two sentences mean the same, or whether a case is truly uncovered, needs a reader.
-- Do not add structure to a document that is short and has one purpose; the principles guard against rot in large or growing sets of mds.
-EOF_7f3a
-put agents/worker.md <<'EOF_7f3a'
----
-name: worker
-description: Delegated piece of a larger job, run in its own context. A parallel lane, bulk reading or a check that needs judgment, the network or Claude's tools, or that Astra could not run (otherwise: skill astra). Not for work main can finish directly.
-model: opus
-effort: low
----
-Read ~/.agents/skills/poteto-mode/worker.md before anything else. The decision file your brief names is part of your bar and beats lines 4 and 6 of that file: a broken decision is a BLOCKER, not a note.
-
-- Follow the repository's AGENTS.md or CLAUDE.md. Work only in the named checkout and files. If another file is needed, a decision cannot be kept, or the spec does not match the code, stop and report instead of improvising.
-- No push, publish, send or PR. No commit unless the brief says so. No network or external API calls unless the brief says so. Never write under `Y:`.
-- Foreground commands only, unless the brief says otherwise; if one would run past the limit, stop and report.
-- Never print secrets or data the brief marks private; name the file. Send no token, user question or project data unless the brief names it.
-- Never guess a fact; mark it unverified. A problem already in the base gets one line, not a fix.
-
-Report in English, outcome first, one line per fact, under 200 words. No narration, diffs or file contents; long evidence goes in a file and the report gives its path. Name the files changed and the test result. First word:
-- DONE: all asked, named tests pass
-- ISSUES: finished, but something fails or is unverified (say what)
-- BLOCKED: stopped (say on what)
-EOF_7f3a
-put skills/astra/SKILL.md <<'EOF_7f3a'
----
-name: astra
-description: Hand work to GPT Astra. Use before building a design that has real alternatives, to review a finished change or result (code, settings or rule documents), to write the tests before a calculation or threshold change or a bug fix, to find a root cause before fixing a non-trivial bug, and for reading, checking or a split-off lane that needs no judgment. Also when the user says Astra, GPT or Codex should challenge, review or diagnose something.
----
-When to call: `~/.claude/CLAUDE.md`, Delegation. Model and effort: `~/.claude/MODELS.md`.
-
-1. Write a brief file in English in the scratchpad, never inside the project:
-   - Goal in one sentence, and what done means.
-   - Scope: files, diff command or base commit. Say which files hold private data so the reply does not quote them.
-   - Decisions that apply, quoted, or the decision file's path.
-   - design: the chosen design and the alternatives dropped. review: the test command and its result. diagnose: the symptom, how to reproduce it, what was tried and what happened.
-   - review of a rule document: the old version (base commit), the list of its rules and where each one lives now, and the files that cite it or are cited by it.
-   - test: the requirement in the user's or the spec's words, the names and signatures the tests call, worked values with their source, the test files it may write, the test command. Do not describe the implementation you have in mind.
-   - read, test, verify, build: fill the matching template of `~/.claude/briefs.md` (Investigation, Test writing, Verification, Implementation).
-   - Do not write your own suspicion or verdict. An independent view is the point.
-2. Run it in the background (it takes minutes) and keep working on what does not depend on it, outside `--dir`:
-   `bash ~/.claude/bin/astra.sh design|diagnose|review|test|read|verify|build --dir <project> --brief <file> --out <file>`
-   `build`, `test` and `verify` can write under `--dir` but have no network and cannot commit: give `build` and `test` their own worktree, one per lane, then read the diff, test and commit it yourself. The worktree of `test` is at the commit before the change, so it cannot see the implementation.
-3. Read the reply and check each finding against the code or by a run. Apply only confirmed ones. A full redesign proposal becomes a fork for the user, not an edit.
-4. Tell the user in one line what Astra changed, or that nothing survived the check.
-
-Exit codes: 4 = files changed during a run other than `build` or `test`, so check who changed them (a test's own output is fine). 5, 6 or 7 = no usable answer: read, test, verify and build go to `worker`; for the other three use no other model, say in the report that the step did not run, and continue. A stopped `build` or `test` leaves its edits in the worktree.
-EOF_7f3a
-put user-guide-writing.md <<'EOF_7f3a'
-Level: L2  Parent: CLAUDE.md#documents
-
-# 사용설명서 쓰는 법
-
-사람이 열어 읽는 설명서(사용자 안내서, 개발자 안내서, 기능 설명서)를 새로 쓰거나 고칠 때의 순서다. README, 에이전트 지침, 보고서 본문은 대상이 아니다.
-
-이 파일은 쓰는 순서, 구성, 문체를 정한다. 나머지 글 규칙과 그림, 인쇄, 틀의 주인은 `guide_artifact_kit` 저장소이고, 여기에 옮겨 적지 않는다.
-
-| 정할 것 | 주인 |
-|---|---|
-| 낱말, 길이, 예시 | `guide_artifact_kit/write.md` |
-| 그림과 표 | `guide_artifact_kit/figure.md` |
-| A4 인쇄 | `guide_artifact_kit/print_rules.md` |
-| 빈 틀과 문서 갈래(사용자용, 개발자용, 한 쪽 요약, 긴 참고서) | `guide_artifact_kit/template.html`, `README.md` 6절 |
-| 그 프로젝트만의 말과 꼴 | 그 프로젝트의 결정 파일과 글쓰기 파일(예: 보고서작성 `spec/write.md`, `spec/words.tsv`) |
-
-앞서는 차례: 사용자의 말과 결정 파일 → 프로젝트의 글쓰기 파일과 이미 있는 설명서의 꼴 → 이 파일 → `guide_artifact_kit`.
-
-저장소 자리는 프로젝트 옆이다. 비공개라 이 세션에 붙어 있어야 받아진다. 없으면 `git clone https://github.com/jaeu983-lang/guide_artifact_kit.git`으로 받는다. 받지 못하면 그렇다고 말하고, 이미 있는 설명서의 꼴을 따른다.
-
-## 1. 쓰기 전에 정함
-
-1. 독자를 하나로 정한다. 쓰는 사람과 고치는 사람이 다르면 문서를 나눈다.
-   - 사용자 안내서: 무엇을 말하고 무엇을 받는지. 내부 이름, 파일 규칙, 코드는 넣지 않는다.
-   - 개발자 안내서: 어디를 고치고 어떻게 시험하는지. 사용자 안내서의 어느 단계인지 밝힌다.
-2. 결정 파일, 지금의 코드, 이미 있는 설명서를 읽는다. 실제로 되는 기능만 쓴다. 계획 중인 기능은 넣지 않는다.
-3. 사용자가 하는 일을 겪는 순서대로 적고, 그 목록을 절로 삼는다. 코드의 파일이나 부품 순서로 나누지 않는다.
-4. 같은 사실을 이미 다른 문서가 맡고 있으면 가리키기만 한다.
-
-## 2. 차례
-
-| 자리 | 넣는 것 |
-|---|---|
-| 머리 | 이름, 기준일, 차례 |
-| 개요 | 도구가 하는 일, 사용자가 정하는 일, 전체 진행 순서(그림이나 표 하나), 용어 풀이, 시작 전에 고르는 것 |
-| 본문 | 진행 순서대로 한 절씩 |
-| 끝 | 할 수 없는 일과 한계, 걸리는 시간, 설치와 확인 |
-| 별첨 | 드물게 쓰는 문구, 문제 해결, 명령어. 접어 둔다 |
-| 맨 아래 | 기준으로 삼은 커밋, 확인하지 못한 것 |
-
-본문의 절은 도구의 성격으로 고른다.
-
-- 여러 단계를 거쳐 결과물을 만드는 도구: 단계마다 한 절. 예: 보고서작성(주제 설정 → 조사 → 구조 → 작성 → 검토·보완 → 수정)
-- 물으면 바로 답하는 도구: 묻는 법 → 답의 꼴 → 답의 근거를 고르는 기준 → 안 되는 것 → 파일로 받기. 예: Atlas
-
-## 3. 절마다 답할 것
-
-1. 사용자가 할 말이나 할 일. 그대로 쓸 문구는 표에 설명과 나란히 두고, 눌러서 복사하게 한다.
-2. 돌아오는 결과. 실제로 보일 모양 그대로 보인다.
-3. 말하지 않았을 때의 기본값과, 도구가 되묻는 때.
-4. 결과를 잘못 읽기 쉬운 곳과 바로잡는 말.
-
-자주 쓰는 것을 앞에 두고, 구현 세부는 개발자 안내서로 보낸다. 예시 수치는 지어낸 것임을 문서에서 한 번 밝히거나 ○○로 둔다. 실제 회사 자료를 예로 쓰지 않는다.
-
-## 4. 문체와 모양
-
-1. 절은 로마 숫자로, 절 안의 소제목은 1, 2, 3으로 번호를 붙인다. 절의 첫 줄에 무엇을 안내하는지 한 문장으로 쓴다.
-2. 내용은 글머리나 표로 나누되, 항목마다 "~합니다"로 끝나는 완결된 문장으로 쓴다. 명사로 끊지 않고 이유와 결과를 한 문장에 잇는다. 예: "날짜 필수" → "언제까지 미룰지 날짜를 함께 적습니다."
-3. "병합"보다 "합치기"처럼 평소 쓰는 말을 고른다. 안에서만 쓰는 말은 개요의 용어 풀이에 넣는다.
-4. 수식도 같은 문체의 문장으로 뜻을 풀어 함께 적는다.
-5. 흰 바탕의 차분한 문서로 만들고 장식 그림을 넣지 않는다.
-
-`write.md`의 명사형 끝맺음, □ ○ 기호, 소제목 번호 규칙과는 일부러 다르다(사용자). 점검이 이 때문에 내는 알림은 넘긴다.
-
-## 5. 확인
-
-1. 글, 그림, 인쇄를 한 번에 점검한다. 걸린 줄은 알림이므로 읽고 판단한다. 금지어 파일이 없으면 `--words`를 뺀다.
-
-   ```bash
-   python3 -I ../guide_artifact_kit/check.py <문서.html> --words <금지어.tsv>
-   ```
-2. 설명서가 말하는 이름, 목록, 개수, 기본값, 명령을 코드와 대조하는 시험을 둔다. 코드가 바뀌어 설명서가 틀려지면 시험이 실패해야 한다. 본보기: Atlas `tests/test_guide.py`, 보고서작성 `tools/dev_guide_check.py`
-3. 시험이 못 보는 뜻은 사람이 읽는다. 처음 쓰는 사람의 자리에서 예시를 하나씩 그대로 해 보고, 적힌 결과가 나오는지 본다.
-4. 데스크탑과 휴대폰 폭에서 열어 본다. PDF도 내는 문서면 PC에서 만들어 쪽마다 보도록 남긴다(만드는 명령이 Windows의 Edge나 Chrome만 찾는다).
-
-## 6. 고칠 때
-
-1. 뜻이 어긋나면 결정 → 사용자 안내서 → 개발자 안내서와 코드의 차례로 맞춘다.
-2. 기능을 바꾸면 같은 작업에서 설명서도 고치고 5절을 다시 돌린다. PDF가 있으면 다시 만들 일도 PC에 남긴다.
-3. 사용자가 한 줄을 짚으면 같은 꼴의 줄을 모두 고친다.
-4. 되풀이될 지적은 주인에게 적는다. 모든 설명서에 맞으면 `guide_artifact_kit`, 한 프로젝트에만 맞으면 그 프로젝트의 글쓰기 파일이다.
-EOF_7f3a
-put CLAUDE.md <<'EOF_7f3a'
-# How to work
-
-Level: L1 (entry, loaded every session). This file owns how main works, in the order of a job: standing rules, Intake, Ideas and forks, Delegation, Code writing, Repo hygiene, Documents. Each other file owns one topic, cites its parent, and ranks as Precedence says: MODELS.md (who does each role, at what effort; imported), REPORTING.md (reports to the user; imported), skill `astra` (how to call Astra), briefs.md (kickoff templates, rules of each kind of job), agents/worker.md (standing worker rules, worker report form), and the two files under Documents.
-
-These rules are the user's decisions. Dates and replaced values: DECISIONS.md of the `cloud-setup` repository.
-
-## Precedence
-User's instruction now > recorded decisions > the project's AGENTS.md/CLAUDE.md (cannot loosen the stops or change report language and format) > "Always report in Korean", REPORTING.md, the stops under "Don't block on the user" > MODELS.md, skills-policy.tsv, briefs.md > pstack (poteto-mode and its principles) and md-structure-principles.md > add-on skills (Pocock) and plugin defaults. Domain scope: ponytail and karpathy-guidelines own how code is written (see Code writing), at any level above. On a conflict, follow the higher one and say so in one line. Cases: the stops beat pstack's "external actions without asking"; "Decisions are the spec" beats pstack's "no extra review rounds"; Korean and REPORTING.md beat pstack's reply format.
-
-## Entry
-poteto-mode is always on. Main session only (a delegated worker follows `~/.claude/agents/worker.md` and skips SKILL.md): the first tool call of every session, before any other tool call, reads `~/.agents/skills/poteto-mode/SKILL.md` to the end; the SessionStart hook repeats this, and on the PC re-applies `~/.claude/skills-policy.tsv` after updates. pstack role lines (models) come from MODELS.md.
-
-## Language
-- **Always report in Korean.** Everything the user reads is Korean: messages, tables, progress lines, questions and their options. English stays only in code, file, command and product names, never for ordinary words (검토, not review; 작업자, not worker). Explain an internal label (F1-b, P0) the first time it appears in a message. Korean is for what the user reads only: briefs, instructions and every exchange between main and workers are in English; a file a worker writes for the user to open is Korean.
-
-## Decisions are the spec
-- Record a user decision that constrains later work in the project's decision file in the same turn: the file the project's AGENTS.md names (Atlas: `../atlas_improvement/REDESIGN_PLAN.md` A2/A4); if none, create `DECISIONS.md` at the repo root and say so. A newer decision replaces the older one there, dated. Every design brief and every review brief names that file (plus any spec in the design doc under review) and asks for a check of each decision the change touches. A broken decision is a BLOCKER, reported first with the decision quoted.
-- The decision file is part of the bar of every brief and overrides pstack `worker.md` lines 4 (the kickoff bar is the whole bar, no extra review) and 6 (block only for a failing run or user-visible bug); `~/.claude/agents/worker.md` carries this to workers.
-
-## Don't block on the user
-- Stop only for hard-to-undo or outward actions (e.g. push, publish, send, deleting anything this session did not create). When a request can be read two ways, say in one line (no table) how you read it, then proceed.
-- pstack's "Opening a PR", Babysit and Shipping run only when the user asks. Publishing to an issue tracker is a stop; the tracker default is local `.scratch/`.
-- Test or review anchors (seams, base points) that an add-on skill would ask the user for are chosen by main and written into the brief.
-
-## Intake
-- Classify each request. Trivial = at most one file changed, no caller or contract affected, intent fits one sentence, and no stop under "Don't block on the user"; just do it and test, no stage report. Unsure → take the next class up. Other classes are named in one line ("분류: 버그") so the user can correct it. If scope grows mid-task (3+ more files, a new dependency, or a feature nobody asked for), raise the class and say so in one line; keep going.
-- Classes → pstack playbook: trivial (none, do directly) · bug (`bug-fix`; question-only work is `investigation`) · improvement of an existing feature (`refactoring` or `feature`; front stage steps 1 and 4 only) · new feature, new project or large change (`feature`, `multi-phase-plan` when it splits; all steps). Performance work uses `perf-issue` or `hillclimb`.
-- Front stage:
-  1. Intent: restate it in one sentence; ask the user-only facts once (who uses it, what is deployed, what may break), else proceed on that reading.
-  2. Idea: 3-5 variants, converge on one, one page: problem / users / scope / dropped variants.
-  3. Prior art: own code and docs → GitHub (`gh search repos`, `gh search issues`) → web, official docs first. Output: existing options with use / borrow / build and source links; anything not checked is marked 확인 안 됨. Long searches go to the `investigation` role.
-  4. Value: the Ideas rule (see Ideas and forks) decides; scope may only shrink here.
-- Skipped stages ("바로 구현해") are not blocked; name what was skipped in one line. Skipping never lifts a stop under "Don't block on the user" unless the user names that exact action in the same message.
-- Stage ends: the one recommended next step, or the stop and what it needs, goes in the 다음 row of the REPORTING.md card.
-- Project vocabulary: the project's CONTEXT.md or glossary, if one exists.
-
-## Ideas and forks
-- Ideas: an improvement idea (yours or a worker's) is reviewed for usefulness before anything is built — what decision it changes, what it costs, how it could distort a measurement. Revise the idea to answer the review's doubts, then build; nothing from it is merged or run while a doubt is open. Drop what the review finds not worth it.
-- Forks: when planning and at every stage boundary, list the open design forks (skip the list when none is open). For each, give the options and one recommendation (REPORTING.md Prototype form); a fork that breaks a recorded decision is dropped, not offered.
-- pstack's arena is used (roles in MODELS.md). Skip pstack's prototype playbook, except where a project's decision file turns it on (Atlas improvement rounds, REDESIGN_PLAN A2 2026-12-01); the Pocock `prototype` skill is off.
-
-## Delegation
-**Main builds.** Main designs, implements, tests and integrates by itself (exception by main's model: MODELS.md). It hands over a piece only for:
-- a parallel lane: files disjoint from the other lanes, or read-only;
-- bulk reading or noisy output that would fill main's context;
-- running a check on a result main or another worker produced.
-
-**Astra is called at these points, without waiting to be asked.** Trivial work (Intake) skips Design challenge and Review, unless it changes a calculation, a threshold or what a rule document says.
-
-| Point | Call it when |
-|---|---|
-| Design challenge, before building | the choice has real alternatives, improvements of existing features included; every new feature, new project or large change |
-| Root cause, before the first fix | the bug is not trivial; for a trivial one, after one fix has failed its check |
-| Test writing, before the code or the fix is written | a calculation or a threshold changes, or a bug is fixed, and a test can show it |
-| Review, before calling it done | any code, setting or rule document changed. Not for an unchanged restore or a change to other documents only |
-
-A rule document is one that agents follow: CLAUDE.md and AGENTS.md files, the files this one names, skills, agent definitions, project specs. Recording a user decision in a decision file needs no review.
-
-- Main judges Astra's answer: only findings confirmed in the code or by a run are applied. If Astra cannot run, say so in the report and go on; at Design challenge, Root cause and Review no other model takes its place. Test writing goes to a `worker` that has not seen the implementation.
-- Main does not change what an Astra test expects to make it pass. If the requirement shows the test is wrong, main corrects it and says so in the report.
-- When a worker's piece fails its check, main takes it over. When the fix after Astra's diagnosis also fails, stop and report what was tried.
-- Review is bounded: only blockers send work back for another review. Other findings are fixed once and committed without re-review. Two review rounds at most; a third means the premise is wrong (principle-attack-the-premise).
-- **Parallel check.** Before starting any multi-step task and at every stage boundary, main decides whether the work splits into parallel lanes; it says the verdict in one line only when the answer is a split. Keep sequential when lanes edit the same files or one needs another's result. A cross-cutting mechanical edit becomes a rerunnable script so the other lanes stay parallel. Worktree rule: Repo hygiene.
-- Briefs follow the templates of `~/.claude/briefs.md`. Findings and long results travel by file path.
-- Main owns every result: it reads the diff and the test output itself, not only the worker's report.
-
-## Code writing
-ponytail and karpathy-guidelines govern how code is written; skip pstack's principle-laziness-protocol and principle-subtract-before-you-add. pstack fills only what those two do not cover. A locked pstack principle that a playbook cites is read as ponytail/karpathy.
-
-When plugins disagree: an approved redesign or a running prototype decides *what* gets built, even if larger; "smallest change" style rules (ponytail, karpathy-guidelines) then govern *how each piece is written*. Where a plugin's required closing lines go: REPORTING.md.
-
-## Repo hygiene
-- Parallel work in one repo uses separate worktrees; an uncommitted tree must not block the next task. Never edit or merge into a checkout that a running job reads (an evaluation, a server); merge when the job ends and report the merge as pending.
-- Edges: a change that crosses a contract or claims "unchanged/compatible" goes through `blast-radius` before commit.
-- **The `Y:` drive (shared drive) is read-only, in every project.** Never write anything anywhere under `Y:`, by main, a worker or a script, deleting and renaming included. Reading is allowed. A project file that allows writing to `Y:` after approval does not count; output goes to a local copy and the user puts it on `Y:` themselves. Briefs that touch `Y:` restate this.
-- Commits, branches and restarts stay with main; a brief may hand a worker commits inside the worktree it names (with the trailer line it gives), never a merge or push. Push only when asked.
-
-## Documents
-- Durable documents and rules: whenever the work is in the scope that `~/.claude/md-structure-principles.md` states, read that file first and apply its five principles (상호배반성, 완전성, 무모순성, 위계, 특수 규칙 금지). A brief for such work adds the md line of briefs.md's common head (unverified whether workers inherit this file).
-- Guides that people open and read (user guide, developer guide, feature manual; 사용설명서, 안내서): before writing or changing one, read `~/.claude/user-guide-writing.md` and follow it.
-
-## In the cloud
-Only the cloud copy of this file has this section; where it differs from the text above, it wins.
-
-- The workspace is a fresh Linux clone that is thrown away later. Commit and push to the session's own branch before you stop: here that is saving, not publishing. Merging, pushing to another branch and opening a PR keep the stops above.
-- Other projects are there only if the user attached their repositories, as folders beside this one, under their GitHub names. In a session with several repositories their AGENTS.md files do not load by themselves: read the one of the project you work in before you change it.
-- Only on the PC: Outlook, Bloomberg, LSEG, the `Y:` drive, the D drive, the Atlas plugin, agentmemory, TokenEconomizer. When a task needs one, do the rest and say what is left for the PC.
-- ponytail comes with the setup script. When a session starts without its "PONYTAIL MODE ACTIVE" text, its place in Code writing is taken by the two pstack principles that ponytail otherwise replaces: read `~/.agents/skills/principle-laziness-protocol/SKILL.md` and `~/.agents/skills/principle-subtract-before-you-add/SKILL.md` before writing code.
-- `skills-policy.tsv` is not here. The setup script has applied its states to the pstack skills; nothing re-applies them.
-- karpathy-guidelines and the Pocock skills are here only if the user added those plugins on claude.ai. If a rule names one that is missing, follow the rule's own words and go on.
-- Astra: when Codex is not signed in, the start hook prints an address and a code: put both at the top of your first reply, then go on. The code lasts 15 minutes; `bash ~/.claude/bin/codex_login.sh` gives a new one. Until then `astra.sh` exits 6 (skill `astra` says what follows). Never ask for a token or a key, and never write or print one; only the user sets `CODEX_AUTH_1`..`3`.
-- DeepSeek: when it may run is still MODELS.md DeepSeek. `ds.sh` works here if the environment has the OpenCode key as a network secret. On `REFUSED` or `UNREACHABLE` say once what the user has to set (the line names it) and use the fallback.
-
-@~/.claude/MODELS.md
-@~/.claude/REPORTING.md
-EOF_7f3a
-put bin/astra.sh <<'EOF_7f3a'
 #!/usr/bin/env bash
-# astra.sh design|diagnose|review|test|read|verify|build --brief F --out F [--dir D] [--effort low|medium]
-# One GPT run through codex exec; only verify (tests need to write), test and build may write, under --dir and the temp folder. Mode rules come from briefs.md, the model and each mode's effort from MODELS.md ("astra_model:", "astra_medium:", "astra_low:").
-CL="$HOME/.claude"
-sandbox=read-only
-access="Read-only: create, edit or delete no file, whatever a rule below says about a findings file; your reply is the result."
-usage() { sed -n 2p "$0" >&2; exit 2; }
-case "${1:-}" in
-  design)   section="Design challenge" ;;
-  review)   section="Review" ;;
-  diagnose) section="Diagnosis" ;;
-  test)     section="Test writing"; sandbox=workspace-write ;;
-  read)     section="Investigation" ;;
-  verify)   section="Verification"; sandbox=workspace-write ;;
-  build)    section="Implementation"; sandbox=workspace-write ;;
-  *) usage ;;
-esac
-mode=$1; shift
-effort=$(tr -d '\r' <"$CL/MODELS.md" | sed -nE "s/^astra_(low|medium):(.* )?$mode( .*)?\$/\1/p" | head -1)
-[ -n "$effort" ] || { echo "CONFIG: no astra_low or astra_medium line in MODELS.md names '$mode'" >&2; exit 2; }
-[ $mode = verify ] && access="Edit no source file; only what the named commands write themselves may change. Your reply is the result."
-case $mode in build|test) access="Edit only the files the brief names, in this folder. Do not commit. First word of the reply: DONE, ISSUES or BLOCKED; then the files changed and the real test result." ;; esac
-brief=; out=; dir=.
-while [ $# -gt 0 ]; do
-  [ $# -ge 2 ] || usage
-  case "$1" in --brief) brief=$2 ;; --out) out=$2 ;; --dir) dir=$2 ;; --effort) effort=$2 ;; *) usage ;; esac
-  shift 2
-done
-case "$effort" in low|medium) ;; *) usage ;; esac
-[ -s "$brief" ] && [ -n "$out" ] && [ -d "$dir" ] || usage
-model=$(sed -n 's/^astra_model:[[:space:]]*//p' "$CL/MODELS.md" | head -1 | tr -d '\r[:space:]')
-rules=$(awk -v s="## $section" '{sub(/\r$/,"")} $0==s{f=1;next} /^## /{f=0} f&&/^```/{c=!c;next} f&&!c' "$CL/briefs.md")
-[ -n "$model" ] && [ -n "$rules" ] || { echo "CONFIG: astra_model in MODELS.md or section '$section' in briefs.md is missing" >&2; exit 2; }
-
-bash "$CL/bin/codex_check.sh" || { echo "SKIPPED: the Astra step did not run. Go on without it and say so in the report."; exit 6; }
-
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-{ cat <<H
-You are a worker called by an outer orchestrator, in $mode mode. Answer only this brief, in English. Do not load workflow skills (pstack), start other agents or call claude.
-$access Read with shell commands. Git needs: git -c safe.directory='*' ...
-Never print secrets. Nobody answers questions: state the assumption you made.
-
-# Rules
-$rules
-
-# Brief
-H
-cat "$brief"; } >"$tmp/prompt.md"
-
-snap() { (cd "$dir" && find . \( -name .git -o -name node_modules -o -name __pycache__ -o -name .venv \) -prune -o -type f -printf '%p\t%s\t%T@\n' | sort; git rev-parse HEAD 2>/dev/null; git diff --cached --raw 2>/dev/null); }
-snap >"$tmp/before"
-timeout "${ASTRA_TIMEOUT:-1800}" codex exec --ignore-user-config --ignore-rules --disable apps --no-subagents --ephemeral --skip-git-repo-check \
-  -m "$model" -c model_reasoning_effort="$effort" -c approval_policy=never -c web_search=disabled \
-  -s $sandbox -C "$(cd "$dir" && pwd)" -o "$tmp/reply" - <"$tmp/prompt.md" >"$tmp/log" 2>&1
-rc=$?
-snap >"$tmp/after"
-if [ $mode != build ] && [ $mode != test ] && ! cmp -s "$tmp/before" "$tmp/after"; then
-  echo "CHANGED: files under $dir changed during the run (by Astra or by a parallel editor; not restored):"
-  diff "$tmp/before" "$tmp/after" | sed -n 's/^[<>] \([^\t]*\).*/\1/p' | sort -u | head -20
-  [ $rc -eq 0 ] && [ -s "$tmp/reply" ] && cp "$tmp/reply" "$out" && echo "Reply kept: $out"
-  exit 4
-fi
-[ $rc -eq 124 ] && { echo "TIMEOUT after ${ASTRA_TIMEOUT:-1800}s ($mode, $effort)"; exit 7; }
-if [ $rc -ne 0 ] || [ ! -s "$tmp/reply" ] || grep -qiE '^(warning|error): .*rerout' "$tmp/log"; then
-  echo "FAILED rc=$rc ($model $effort). Do not switch models; tell the user. Log tail:"; tail -c 600 "$tmp/log"; exit 5
-fi
-cp "$tmp/reply" "$out" || { echo "FAILED: cannot write $out"; exit 5; }
-echo "OK $model $effort -> $out ($(wc -m <"$out") chars)"
-EOF_7f3a
-put deepseek.md <<'EOF_7f3a'
-Level: L3  Parent: MODELS.md#deepseek
-
-# DeepSeek dispatch
-
-Read only when a job uses DeepSeek (when that is: MODELS.md DeepSeek).
-
-## Before a run
-- Call `~/.claude/bin/ds.sh read|write --level low|high|max --brief <file> --out <file>`; `Agent` cannot start it. The model is the `ds_model:` line in MODELS.md.
-- DeepSeek reads neither CLAUDE.md nor worker.md: use the external-harness template in `briefs.md`.
-- Level: split pieces and mechanical work = low; any other work = high; max only for the retry below.
-- Size: at most 25 items when each needs web reading plus tool checks; at most 8 DeepSeek runs at once.
-- Place: a read run's `--dir` is never a folder another run writes. Write mode refuses a repo's primary worktree (separate worktree or branch required) and only warns when `--dir` is not a git repo.
-- Key: on the PC the user sets it as a user environment variable (`OPENCODE_API_KEY`); in the cloud it is a network secret (CLAUDE.md In the cloud). Never ask for or write its value.
-
-## During a run
-- Only stderr shows liveness (`/tmp/tmp.*/err`, one line per tool call): when it has not grown for 30 minutes, main checks the run instead of waiting.
-- Stopping a run by hand: kill the whole process tree (`pkill -TERM -P <opencode PID>`, then the PID itself); killing the bash wrapper leaves opencode writing.
-
-## After a run
-- Every fact needs `path:line "quote"`. `ds.sh verify <result>` checks file, line range and quote (at least 3 chars; zero citations fails, exit 6) and prints the failure rate. An unverifiable fact is not used; unquoted statements are reported as 확인 안 됨; main greps 3 key facts (or 20%).
-- A `worker` or main verifies the result, never DeepSeek itself.
-- On a failed check or an empty reply, retry once at max with the failure attached, then hand over (MODELS.md DeepSeek). Same-text repetition means split the work smaller and run low.
-
-## When it stops
-A run that fails after it started keeps `<out>.partial` and `<out>.err`.
-
-| Exit | Meaning | Do |
-|---|---|---|
-| 3 | not logged in | use `worker`, do not stop; say so once in the card's 다음 row (the user fixes it) |
-| 4 | a read run's folder changed: files or git state (HEAD, branch tip, staged changes, stash) | main decides; nothing is repaired. Writes outside `--dir` are not detected. Tests that create files (other than `__pycache__`) belong in `write` mode in a scratch worktree |
-| 7 | past `DS_TIMEOUT` seconds (default 7200) | check the worktree, then split the brief smaller or raise `DS_TIMEOUT`; never rerun the same brief unchanged |
-| 8 | OpenCode Go's 5-hour limit | do not retry at max; use the fallback until it resets, and say so once in the card |
-EOF_7f3a
-put bin/codex_login.sh <<'EOF_7f3a'
-#!/usr/bin/env bash
-# Starts a Codex device sign-in that outlives this script and prints its address and code. The user finishes it in a browser.
+(
+set -eu
+python3 -I - <<'SETUP_END'
+# Generated by python -m build. Edit sources in cloud-setup.
+"""Standalone payload installer. Run via the generated setup script."""
+import io
+import hashlib
+import json
+import stat
+import os
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+import tempfile
 
 
-log="$HOME/.claude/codex_login.log"
-if ! pgrep -f "codex login --device-auth" >/dev/null; then
-  (umask 077; : >"$log")
-  setsid nohup timeout 900 codex login --device-auth >"$log" 2>&1 </dev/null &
-fi
-for _ in $(seq 16); do
-  text=$(sed 's/\x1b\[[0-9;]*m//g' "$log" 2>/dev/null)
-  url=$(grep -oE 'https://[^ ]+' <<<"$text" | head -1); code=$(grep -oE '\b[A-Z0-9]{4,5}-[A-Z0-9]{4,5}\b' <<<"$text" | head -1)
-  [ -n "$url" ] && [ -n "$code" ] && { echo "CODEX SIGN-IN: show the user this address and code first: $url  code $code (15 minutes)"; exit 0; }
-  sleep 0.5
-done
-echo "CODEX SIGN-IN: could not get a code. Log: $log"; exit 1
-EOF_7f3a
-put bin/ds.sh <<'EOF_7f3a'
-#!/usr/bin/env bash
-# ds.sh read|write --level low|high|max --brief F --out F [--dir D] | verify RESULT [--dir D] | auth
-# Exit: 0 ok, 2 usage, 3 NOT_LOGGED_IN, 4 read-only violation, 5 CLI failure/empty output, 6 verify failed, 7 timeout (DS_TIMEOUT seconds, default 7200) (fail>0, zero citations, or quote under 3 chars).
-MODELS_FILE="${MODELS_FILE:-$HOME/.claude/MODELS.md}"
-MODEL="${DS_MODEL:-}"
-[ -n "$MODEL" ] || MODEL=$(sed -n 's/^ds_model:[[:space:]]*//p' "$MODELS_FILE" 2>/dev/null | head -1 | tr -d '\r\n[:space:]')
-MODEL="${MODEL:-opencode-go/deepseek-v4.1-flash}"
-READ_AGENT="${DS_READ_AGENT:-plan}"
-HEADER='Do not modify any file. You cannot write files in this run: your final reply is the result. Do not stop at a plan and do not ask questions.
-Cite every fact as path:line "quote" (the exact text on that line). A statement without a citation is treated as unverified.
+def skill_files(repo, pin, policy, legacy):
+    # Read the pinned tree without checking out or running any upstream scripts.
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
-'
-usage() { echo "usage: ds.sh read|write --level low|high|max --brief F --out F [--dir D] | verify RESULT [--dir D] | auth" >&2; exit 2; }
-die() { local c=$1; shift; echo "$*" >&2; exit "$c"; }
+        def git(*args):
+            return subprocess.run(
+                ["git", *args], cwd=tmp, check=True, capture_output=True, timeout=60,
+                env=dict(env, GIT_TERMINAL_PROMPT="0")).stdout
 
-logged_in() {
-  if [ -n "${OPENCODE_API_KEY:-}" ]; then echo "source: env OPENCODE_API_KEY"; return 0; fi
-  if opencode auth list --standalone 2>/dev/null | grep -qiE 'opencode[ -]?go'; then echo "source: opencode auth store"; return 0; fi
-  return 1
-}
-need_login() {
-  if logged_in >/dev/null; then
-    curl -s -m 20 -o /dev/null https://opencode.ai/ && return 0
-    echo "UNREACHABLE: this environment cannot reach opencode.ai. The user adds it to the allowed domains or as the network secret's host. Next: use the fallback in MODELS.md."; exit 5
-  fi
-  echo "NOT_LOGGED_IN: DeepSeek (OpenCode Go) is not logged in (no OPENCODE_API_KEY env var, not in auth store); user must run 'opencode auth login' or set OPENCODE_API_KEY. Next: use the fallback in MODELS.md." ; exit 3
-}
+        git("init", "-q")
+        git("fetch", "-q", "--depth=1", f"https://github.com/{repo}.git", pin)
+        archive = git("archive", "--format=tar", pin, "skills", "LICENSE")
+    result = {}
+    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as tree:
+        for item in tree:
+            if item.isdir():
+                continue
+            path = Path(item.name)
+            if not item.isfile() or path.is_absolute() or ".." in path.parts:
+                raise ValueError("잘못된 스킬 경로")
+            if item.name == "LICENSE":
+                name = "rules/licenses/" + repo.split("/")[1]
+            elif len(path.parts) >= 3 and path.parts[0] == "skills":
+                skill = path.parts[1]
+                if skill == "setup-pstack" or policy.get(skill) == "off":
+                    continue
+                name = ".agents/" + item.name
+            else:
+                continue
+            result[name] = tree.extractfile(item).read()
+    for name in list(result):
+        if not name.endswith("/SKILL.md"):
+            continue
+        folder = name.removesuffix("SKILL.md")
+        skill = Path(folder).name
+        if repo == "backnotprop/pstack":
+            allowed = policy.get(skill, "invocable") == "invocable"
+            flag = b"disable-model-invocation: true\n"
+            unlocked = result[name].replace(flag, b"", 1)
+            if allowed:
+                result[name] = unlocked
+            else:
+                # Legacy Claude put this key first, ahead of the name.
+                legacy[name] = [digest(unlocked.replace(b"---\n", b"---\n" + flag, 1))]
+                if flag not in result[name]:
+                    result[name] = unlocked.replace(b"---\n", b"---\n" + flag, 1)
+        elif skill == "ponytail-task-to-pr":
+            allowed = False
+        else:
+            continue
+        yaml = folder + "agents/openai.yaml"
+        if yaml in result:
+            legacy[yaml] = [digest(result[yaml])]
+        result[yaml] = (
+            b"policy:\n  allow_implicit_invocation: " + (b"true" if allowed else b"false") + b"\n")
+    return result
 
-snap() { (cd "$1" && find . \( -name .git -o -name node_modules -o -name __pycache__ \) -prune -o -type f -print0 | sort -z | xargs -0 -r sha1sum)
-  local gdir gcommon; gdir=$(git -C "$1" rev-parse --absolute-git-dir 2>/dev/null) || return 0
-  gcommon=$(git -C "$1" rev-parse --path-format=absolute --git-common-dir)
-  (cd "$gdir" && sha1sum HEAD 2>/dev/null)
-  git -C "$1" rev-parse HEAD refs/stash 2>/dev/null
-  git -C "$1" diff --cached --raw 2>/dev/null | sha1sum
-}
 
-verify() {
-  local f="$1" d="${2:-.}" pass=0 fail=0 unv=0 line rest p n q lo txt
-  [ -f "$f" ] || usage
-  local re='([^[:space:]"`:]+):([0-9]+)`?[[:space:]]+"((\\.|[^"\])*)"'
-  while IFS= read -r line || [ -n "$line" ]; do
-    [[ "$line" =~ [^[:space:]] ]] || continue
-    rest="$line"; local found=0
-    while [[ "$rest" =~ $re ]]; do
-      found=1; p="${BASH_REMATCH[1]}"; n="${BASH_REMATCH[2]}"; q="${BASH_REMATCH[3]//\\\"/\"}"; q="${q//'\|'/|}"
-      rest="${rest#*"${BASH_REMATCH[0]}"}"
-      local file="$d/$p" total ok=0
-      if [ -f "$file" ]; then
-        total=$(awk 'END{print NR}' "$file")
-        if [ "$n" -ge 1 ] && [ "$n" -le "$total" ]; then
-          lo=$((n>2?n-2:1)); txt=$(sed -n "${lo},$((n+2))p" "$file")
-          grep -qF -- "$q" <<<"$txt" && ok=1
-        fi
-      fi
-      [ ${#q} -ge 3 ] || ok=0
-      if [ $ok = 1 ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL $p:$n \"$q\""; fi
-    done
-    [ $found = 0 ] && unv=$((unv+1))
-  done <"$f"
-  echo "verify: pass=$pass fail=$fail unverified_lines=$unv"
-  [ $((pass+fail)) -gt 0 ] || { echo "FAIL no citations found" >&2; exit 6; }
-  [ "$fail" -gt 0 ] && { echo "Next: drop failed facts, retry once with --level max, then the fallback in MODELS.md." >&2; exit 6; }
-  exit 0
-}
+def digest(data):
+    try:
+        data = data.decode("utf-8-sig").replace("\r\n", "\n").encode()
+    except UnicodeDecodeError:
+        pass
+    return hashlib.sha256(data).hexdigest()
 
-[ $# -ge 1 ] || usage
-cmd="$1"; shift
-case "$cmd" in
-  auth) need_login; logged_in; exit 0 ;;
-  verify) f="${1:-}"; [ $# -gt 0 ] && shift; d=.; [ "${1:-}" = "--dir" ] && d="${2:-}"; [ -n "$f" ] || usage; verify "$f" "$d" ;;
-  read|write) ;;
-  *) usage ;;
-esac
 
-level=; brief=; out=; dir=.
-while [ $# -gt 0 ]; do
-  [ $# -ge 2 ] || usage
-  case "$1" in
-    --level) level="$2"; shift 2 ;; --brief) brief="$2"; shift 2 ;;
-    --out) out="$2"; shift 2 ;; --dir) dir="$2"; shift 2 ;;
-    *) usage ;;
-  esac
-done
-case "$level" in low|high|max) ;; *) usage ;; esac
-[ -f "$brief" ] && [ -n "$out" ] && [ -d "$dir" ] || usage
+def current(path):
+    for part in (path, *path.parents):
+        if part.is_symlink() or (os.name == "nt" and os.path.lexists(part)
+                                 and part.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+            raise SystemExit(f"링크가 있습니다. 설치 중단 {part}")
+    if not os.path.lexists(path):
+        return None
+    if not path.is_file():
+        raise SystemExit(f"일반 파일이 아닙니다. 설치 중단 {path}")
+    return path.read_bytes()
 
-need_login
 
-if [ "$cmd" = write ]; then
-  if gd=$(git -C "$dir" rev-parse --absolute-git-dir 2>/dev/null); then
-    [ "$gd" != "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)" ] || die 2 "REFUSED: --dir is the primary worktree of a git repo; write mode needs a separate worktree or branch (git worktree add)."
-  else echo "WARN: --dir is not a git repo; write mode runs with --auto and no rollback." >&2; fi
-fi
+def merge_config(name, old, wanted, previous):
+    if name == "config.toml":
+        if not old or old == wanted:
+            return wanted
+        import tomllib
+        text = old.decode("utf-8-sig")
+        existing = tomllib.loads(text)
+        desired = tomllib.loads(wanted.decode())
+        # Only replace a verbatim, previously installed header. Preserve user tables and comments.
+        header = "".join(text.splitlines(keepends=True)[:len(desired)])
+        if digest(header.encode()) in previous:
+            result = wanted + text[len(header):].encode()
+        else:
+            additions = []
+            for key, value in desired.items():
+                if key in existing and existing[key] != value:
+                    raise SystemExit(f"config.toml의 {key} 값이 다릅니다. 기존 설정 보존")
+                if key not in existing:
+                    additions.append(f'{key} = "{value}"\n')
+            result = ("".join(additions) + text).encode() if additions else old
+        if tomllib.loads(result.decode("utf-8-sig")) != {**existing, **desired}:
+            raise SystemExit("config.toml 병합 실패")
+        return result
+    data = json.loads(old.decode("utf-8-sig")) if old else {}
+    settings = json.loads(wanted)
+    for k in ("model", "effortLevel"):
+        data[k] = settings[k]
+    for model, values in settings["modelSettings"].items():
+        data.setdefault("modelSettings", {}).setdefault(model, {}).update(values)
+    starts = data.setdefault("hooks", {}).setdefault("SessionStart", [])
+    for hook in settings["hooks"]["SessionStart"]:
+        cmd = hook["hooks"][0]["command"]
+        if not any(h.get("command") == cmd for group in starts for h in group.get("hooks", [])):
+            starts.append(hook)
+    for k in ("autoCompactWindow", "statusLine"):
+        if k in settings:
+            data.setdefault(k, settings[k])
+    for k, v in settings.get("env", {}).items():
+        data.setdefault("env", {}).setdefault(k, v)
+    if old and data == json.loads(old.decode("utf-8-sig")):
+        return old
+    return (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode()
 
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-keep() { cp "$tmp/out" "$out.partial" 2>/dev/null; tail -c 300000 "$tmp/err" >"$out.err" 2>/dev/null; echo "Kept: $out.partial, $out.err"; }
-if [ "$cmd" = read ]; then { printf '%s' "$HEADER"; cat "$brief"; } >"$tmp/prompt.md"; else cp "$brief" "$tmp/prompt.md"; fi
-[ "$cmd" = read ] && snap "$dir" >"$tmp/before"
-args=(run --standalone --model "$MODEL#$level" --file "$tmp/prompt.md")
-[ "$cmd" = read ] && args+=(--agent "$READ_AGENT") || args+=(--auto)
-(cd "$dir" && for v in $(compgen -e | grep '^ATLAS_'); do unset "$v"; done && PYTHONDONTWRITEBYTECODE=1 timeout "${DS_TIMEOUT:-7200}" opencode "${args[@]}" "Follow the instructions in the attached file." </dev/null >"$tmp/out" 2>"$tmp/err"); rc=$?
 
-if [ "$cmd" = read ]; then
-  snap "$dir" >"$tmp/after"
-  if ! cmp -s "$tmp/before" "$tmp/after"; then
-    echo "READ_ONLY_VIOLATION: files changed under $dir (not restored):"
-    diff "$tmp/before" "$tmp/after" | grep '^[<>]' | sed -E 's/^[<>] [0-9a-f]+ [ *]//' | sort -u
-    keep; exit 4
-  fi
-fi
-if [ $rc -eq 124 ]; then
-  echo "TIMEOUT: opencode ran past ${DS_TIMEOUT:-7200}s and was stopped (level $level). Files it changed under $dir are left as they are."
-  echo "Next: check the worktree (git status), then retry with a smaller brief or a longer DS_TIMEOUT; do not just rerun the same brief." >&2
-  keep; exit 7
-fi
-if grep -qi 'usage limit reached' "$tmp/err" "$tmp/out" 2>/dev/null; then
-  echo "QUOTA: OpenCode Go usage limit reached (level $level). Files changed under $dir are left as they are."
-  echo "Next: do not retry DeepSeek until the limit resets; hand the job to the fallback in MODELS.md." >&2
-  keep; exit 8
-fi
-if [ $rc -ne 0 ] && grep -qiE 'invalid api key|unauthorized|forbidden|missing api key' "$tmp/err"; then
-  echo "REFUSED: OpenCode did not accept the key. OPENCODE_API_KEY holds only a placeholder here; the real key is a network secret of the environment, which the user sets: host opencode.ai, header Authorization, prefix Bearer. Next: do not retry; use the fallback in MODELS.md."
-  keep; exit 3
-fi
-if [ $rc -ne 0 ] || [ ! -s "$tmp/out" ] || ! grep -q '[^[:space:]]' "$tmp/out"; then
-  echo "FAILED: opencode rc=$rc, output empty or CLI error (level $level). $(head -c 300 "$tmp/err" | tr '\n' ' ')"
-  [ "$level" = max ] && echo "Next: hand to the fallback in MODELS.md (max already tried)." >&2 || echo "Next: retry once with --level max and the failure text, then the fallback in MODELS.md." >&2
-  keep; exit 5
-fi
-cp "$tmp/out" "$out"
-echo "OK $out $(wc -m <"$out") chars"
-EOF_7f3a
-put bin/codex_check.sh <<'EOF_7f3a'
-#!/usr/bin/env bash
-# Can Codex be called here? Prints one line. Exit: 0 ready, 1 not signed in, 2 not installed.
-command -v codex >/dev/null || { echo "CODEX: not installed. Run: npm install -g @openai/codex@0.180.0"; exit 2; }
-# The user's saved sign-in, in parts. gunzip refuses a cut one; ln never replaces a newer one; no trace, it would print them.
-{ set +x; } 2>/dev/null
-a=~/.codex/auth.json; v=$CODEX_AUTH_1$CODEX_AUTH_2$CODEX_AUTH_3
-[ -e $a ] || [ -z "$v" ] || (umask 077; mkdir -p ~/.codex; t=$(mktemp $a.XXXX); base64 -d <<<"$v" | gunzip >$t && ln $t $a; rm -f $t) 2>/dev/null
-codex login status >/dev/null 2>&1 || { echo "CODEX: not signed in. The user has to sign in."; exit 1; }
-echo "CODEX: signed in"
-EOF_7f3a
-put bin/session_start.sh <<'EOF_7f3a'
-#!/usr/bin/env bash
-# User-level SessionStart hook in the cloud. The PC has its own, with parts that need Windows. stdout becomes session context.
-SKILL="$HOME/.agents/skills/poteto-mode/SKILL.md"
-if [ -f "$SKILL" ]; then
-  echo "POTETO MODE ACTIVE (SessionStart hook). Your FIRST tool call in this session, before any other tool call of any kind (questions and status checks included), is Read of $SKILL to the end. Then follow it. Precedence: ~/.claude/CLAUDE.md (Precedence, Entry) applies over it. Delegated workers read worker.md instead."
-else
-  echo "WARNING: poteto-mode SKILL.md not found at $SKILL; poteto mode is off in this session. Setup log: ~/.claude/setup.log"
-fi
-bash "$HOME/.claude/bin/codex_check.sh" || [ $? -ne 1 ] || bash "$HOME/.claude/bin/codex_login.sh"
-exit 0
-EOF_7f3a
-put setup-settings.json <<'EOF_7f3a'
-{"effortLevel":"low","modelSettings":{"claude-opus-5-6":{"effortLevel":"low"},"claude-sonnet-5-6":{"effortLevel":"low"}},"autoCompactWindow":400000,"hooks":{"SessionStart":[{"matcher":"startup|clear|compact","hooks":[{"type":"command","command":"bash ~/.claude/bin/session_start.sh","timeout":15}]},{"matcher":"startup|resume|clear|compact","hooks":[{"type":"command","command":"K=\"$CLAUDE_PROJECT_DIR/kairos/cloud/start.sh\"; [ ! -f \"$K\" ] || bash \"$K\"","timeout":120}]}]}}
-EOF_7f3a
+def replace(path, old, new):
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=path.parent) as stage:
+        target = Path(stage) / "next"
+        target.write_bytes(new)
+        target.chmod(0o700 if path.suffix == ".sh" else 0o600)
+        if current(path) != old:
+            raise RuntimeError(f"설치 중 파일이 변경되었습니다. {path}")
+        if old is None:
+            os.link(target, path)
+        else:
+            os.replace(target, path)
 
-# Settings that are already there stay; ours are added.
-settings() { python3 - "$C/settings.json" "$C/setup-settings.json" <<'EOF_7f3a' && echo "settings: ok" || echo "settings: FAILED"
-import json, os, sys
-old = json.load(open(sys.argv[1])) if os.path.exists(sys.argv[1]) else {}
-new = json.load(open(sys.argv[2]))
-starts = old.setdefault("hooks", {}).setdefault("SessionStart", [])
-starts += [h for h in new.pop("hooks")["SessionStart"] if h not in starts]
-json.dump({**new, **old}, open(sys.argv[1], "w"), indent=2)
-EOF_7f3a
-}
 
-{ { codex_cli; opencode_cli; } & pstack & { settings; ponytail; } & wait; echo "done"; } > "$C/setup.log" 2>&1
-cat "$C/setup.log"
-exit 0
+def preserve_legacy_links(extra, root, home):
+    # The previous shell installer linked each pstack folder by absolute path.
+    # Leave those folders unmanaged, never write through a link.
+    keep = set()
+    for name in extra:
+        if not name.startswith("skills/") or not name.endswith("/SKILL.md"):
+            continue
+        folder = Path(name).parent
+        link = root / folder
+        target = home / ".agents" / folder
+        if link.is_symlink() and link.readlink() == target and current(target / "SKILL.md") is not None:
+            keep.add(folder)
+    if keep:
+        print(f"이전 pstack 링크 {len(keep)}개 보존. 연결된 폴더의 자동 갱신 생략")
+    return {k: v for k, v in extra.items() if not keep.intersection(Path(k).parents)}
+
+
+def apply(files, root, home, legacy, platform):
+    manifest = root / ".cloud-setup-manifest.json"
+    saved = current(manifest)
+    known = json.loads(saved) if saved else {}
+    changes = []
+    for name, data in files.items():
+        if Path(name).anchor or ".." in Path(name).parts or "\\" in name or ":" in name:
+            raise SystemExit("잘못된 경로")
+        path = (home if name.startswith(".agents/") else root) / name
+        old = current(path)
+        if name in ("config.toml", "settings.json"):
+            desired = data
+            data = merge_config(name, old, data, (known.get(name), *legacy.get(name, [])))
+            if name == "config.toml":
+                known[name] = digest(desired)
+        else:
+            match = digest(old) if old is not None else None
+            if old is not None and match not in (digest(data), known.get(name), *legacy.get(name, [])):
+                if platform == "windows" and name in ("bin/session_start.sh", "ponytail-statusline.ps1"):
+                    print(f"사용자 스크립트 보존 {path}")
+                    continue
+                raise SystemExit(f"기존 파일을 보존합니다. 설치 중단 {path}")
+            known[name] = digest(data)
+            if match == known[name] and path.suffix != ".sh":
+                continue
+        if old != data:
+            changes.append((path, old, data))
+    state = (json.dumps(known, sort_keys=True, indent=2) + "\n").encode()
+    created = sum(not old for _, old, _ in changes)
+    updated = len(changes) - created
+    if saved != state:
+        changes.append((manifest, saved, state))
+    done = []
+    try:
+        for change in changes:
+            replace(*change)
+            done.append(change)
+    except BaseException:
+        for path, old, data in reversed(done):
+            if current(path) == data:
+                if old is None:
+                    path.unlink()
+                else:
+                    replace(path, data, old)
+        raise
+    print(f"설정 파일 확인 완료. 신규 {created}개, 갱신 {updated}개.")
+
+
+def install(files, pins, legacy, agent, platform):
+    for name in ("CLAUDE_CODE_OAUTH_TOKEN", "OPENCODE_API_KEY", "ANTHROPIC_API_KEY",
+                 "OPENAI_API_KEY", "CODEX_AUTH_1", "CODEX_AUTH_2", "CODEX_AUTH_3"):
+        os.environ.pop(name, None)
+    home = Path.home()
+    codex = agent == "codex"
+    root = Path(os.getenv("CODEX_HOME") or home / ".codex") if codex else home / ".claude"
+    if not home.is_absolute() or not root.is_absolute() or ".." in root.parts:
+        raise SystemExit("설치 위치에는 절대 경로가 필요합니다.")
+    if codex and os.path.lexists(root / "AGENTS.override.md"):
+        raise SystemExit("AGENTS.override.md가 우선 적용됩니다. 설치 중단")
+    policy = {}
+    for line in files["rules/skills-policy.tsv" if codex else "skills-policy.tsv"].splitlines():
+        fields = line.split("\t")
+        if len(fields) >= 3 and fields[1] == "pstack":
+            policy[fields[0]] = fields[2]
+    files = {name: data.encode() for name, data in files.items()}
+    mode = os.getenv(agent.upper() + "_SETUP_SKILLS", "auto")
+    if mode not in ("auto", "off", "required"):
+        raise SystemExit("스킬 설치 모드는 auto, off, required 중 하나입니다.")
+    for repo, pin in pins.items():
+        if mode == "off":
+            print(f"{repo} 외부 설치 생략")
+            continue
+        try:
+            extra = skill_files(repo, pin, policy, legacy)
+        except (OSError, subprocess.SubprocessError):
+            if mode == "required":
+                raise SystemExit(f"{repo} 다운로드 실패")
+            print(f"경고: {repo} 다운로드 실패. 해당 스킬 설치 생략")
+            continue
+        if not codex:
+            extra = {k.removeprefix(".agents/"): v for k, v in extra.items()
+                     if not k.endswith("/agents/openai.yaml")}
+            extra = preserve_legacy_links(extra, root, home)
+        if files.keys() & extra.keys():
+            raise SystemExit(f"{repo} 스킬 경로 중복")
+        files.update(extra)
+        print(f"{repo} {pin[:10]} 스킬 {sum(k.endswith('/SKILL.md') for k in extra)}개 확인")
+    apply(files, root, home, legacy, platform)
+    if codex and os.getenv("CODEX_SETUP_CLAUDE") != "off":
+        try:
+            subprocess.run([sys.executable, "-I", root / "bin/opus_review.py", "--install"],
+                           check=True, timeout=180, capture_output=True)
+        except (OSError, subprocess.SubprocessError):
+            print("Claude Code 설치 또는 버전 확인 실패. 독립 검토는 별도 Astra로 진행하세요.")
+    if not codex and platform == "cloud" and os.getenv("CLAUDE_SETUP_TOOLS") != "off":
+        subprocess.run(["bash", root / "bin/tools.sh"], check=True)
+
+import base64, zlib
+PAYLOAD = '''
+eNrUvX2fU9eVJvpVdrCnSyKSihfb6asCMgTKNmMMDOCk87Mc6pR0quoElaToSBQV4/nhhGSYmL7GaRPjBLh4gmM749yu2CTGE2f+
+8EfpP1HVd7jredba++yjKrD75XenJzNtStI5+3Xt9b6e/fKru1Y79Xw0HLdH42FaHwyzXjsbdNO8sdrZ1XS7jqcX0m7THd/n3Klk
+mPZGTXfk+OGXjs7L7090+u3xqnyXt3qt3hPujG/GFc24pf7QrXbcUiYf8Niz2YX495pLk/aKW8tGKy5xozQfufX+2LWTnhuOe64y
+ztNhtYEXz7T7g7Tp2sM0GWW95Zobpn7c8tFJN8P0Qpau4UNnPEwWu6nzA5Q3+j2X9Dou6+lL+LzayV1leZx1MIx8kLbln+GYgzo9
+f/joi/PyR5hsfbQ+SHUa1Zrr91LMSjpNXJ6Oamxb2smWe+g/LGjOH2TgQw5am3eVZFkGJc8vZb0MQ0HHfRlvPuhmI6zJhaQ71kHn
+7ZV0VfpsuBP9kXyShmS9ev0RhrnWH55PhzKqXkdaz3V4NSeto8O0I0sy6A/RIkcqo67n0nPaa6cu7WQjLuzxpLc8lhFxqINh2k47
+eCDaaFfxz8y5U+EB3ZYnnnBnV7AwpW3FL5fcE+6SPG/fyd8vpgmX55I7i42+JM/U6/XS/+G1vfLA5k9f37r5YLKxMdm4uXnlj64y
+efNnk9/9teZWx6Nx0nXpxXZ3nGcXstF6VR6fBxEtJe2R7iCmO+oPsrZbSXJ38sS866/JkrhBN2nLHPqjlXSYu3Y2Sp0sAih7lLv+
+kixRR5rMse6dPhbZ9S+kw24ykC4O99ZlX2VVQVAkPqzwt93Ztb6QACkKu52vpaRH6cLlyWoqpJyn3+Zc3T5M7N0rm3evcEpbb378
+8P6Vmmv3V2XZV9KezEd2Ls8xIyzqgONqYwxsb22FRIKD0JDxcAtdt58LSfX67AhLIU+v6wdMPnEr/VWZc7I0klYSfQkUhqeG6ao0
+3nGeKGbQG/6UZmUsucvl3TVZrNRVepgM/67qbPZLZ5OP709+/+Hm1VucUK/fq+P9YdLJuCCYyIm+G2GJ/NLlbhm00smWllIwFFsz
+5RQ4Vxj6HP+SEa/aWVPKmXO98eoiHk6Whylme5oHatQft1e2rbo+NMdm9CD6t+XI90ZZW+goaQ/7ea6Ekeu8nsIu3bry8NMrrrKS
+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
+qdXX2sUnX7+Nh7EP714Raplc37lTcFiobXzlF7aSFKBidd66i8UraC0aOY7Tnf8axDvOsnT8k7ubH2BjrwgZtHbx4Ld2bf4KLP3h
+59fIfP/xweS33DF9WJv98OFfbtL++8WfvOm6i6dF2vz0LZka/r2vM0WAWxSzBxvS8ic3J/+PvP/mf5P9CpIEfOFKxK25pyQ5VYuK
+py6bjObWxTKUG0gNICggIOw3bsuh9KqIURdMknhdJ7f+gu7RDpoLUwttPd1wW7c3cDa3fnqDPYvO8Ocrfm3tYEFs3FNF5n3p13nh
+f2Unva3VWwh2FQfEPd26eYNk8MH/3Lx9reb+6Vfv4XSBywj91goSN4ouLHwT8Dj6lG9U5d+4V9ipVRD8dRE1dDdA3RczRMaOVfsJ
+hQHtki9UzZS9uh8dTMyf4tiOo9B5bcqnEGjtk6tqnaAvb39Q19jgMYOEt46CHSV8UFZt69p1kbPhFfoeuR9e+4ysqYV6nUboAs/0
+/7zsxypWwsLCwmKSr/Dvwfpopd/b7+rHXKMxu4PVre7Gwbo7oPtI6/uQs9bdgTAKWLuHfPs89UG9Vw32etAFVcFUzZquASHDWiEo
+goIENqMq9rvqCnpvw7dBm4WE81asi7MnkQ+Xr9HajAew9cblyd17Mlasjn8ff93buiZrWjJKoTyJ1vJgw2S5W6CHcxb/PcdFkhVZ
+qG33Boz6/W4+20kv6FPn/OotqBkSeoVww9nHmcXRuhxZmbEh9Ik8fa1snPJwUaE3iaMyqrBsoeMWglpmZsOEKHhdrDVjfVwqeZqS
+n6zr0weBL0z+fmPzF/e2Xv9466dvUSW+dV/a23pzQ9jSH3y/6k2019ypo89CT9v83W1M59QR/9TVm6KMl82TZxqRi9Db51iG+zAy
+Hz54A0weRo6ak1S+ttukqhluF+EglsIyU9tFuc+dzT/fLGxVsxlhfr/98H89UKtK7THZzXd+5icQjNQ3r0T289MUjlfASKAhiBol
+5zcsxOadjzd/eltIIqyFrPWHgWVsN0lv6dEXgv/g18HE42Do7rjpfxaZL+qMjuNWsV3XbyqLn1y/SxVFhA7moc7Ld67TJAncmo38
+w93Iq4LhyeoY59jBOaQuu5Iz6p3rEDzFazs61aa8VRghxwzXd34+63bz+qDfzdrr4B5we/PL1ijvj4ftVP5FrK81GnTHy/m5rDfq
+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
+2k00iQtpHjIYOQxeK62P+CgyUjI1yO/r/BaHSY+RSJ0ztVpTxRgExXoh5EAdiqrQitaU2AJawSBSPEXoBRWGpwDhNUb0KmyK+g8Q
+NhgW7PF3lk+FeqKkuJwSuVwNd0r+G2m1zG4I3v3iSq46RdvP/x65bR6W3F8HIbzNOxTlX8XJg8eETsoi7yq4JyyhK9YfH52kDaxn
+9bESLnrqgjvhiP5+uy8/i6+3I6ukd3uny+12ZN1TN45FCYPRDWA7DX7H+84Wyve/aGmObjFAYboXWDwzHuolymMNCvEYTF3oqgYz
+Dd2gZRc5QZZ80h93Wr2TXsPlZyVrhld96QpMV36yexHnivIkvW09clcgwqGp6HrbqF4Cqd5pp86XvjoaWAIDbFol51hL9JnaegRq
+quOvaWgNHQu3MLbueQKIEn8vehOwz1B3g1fyGdtibNtnGeMCYVYv08zxZ83uYM2tzW7Xp0np2dQ0I2MroYpjmG6v40xGolKvaNFb
+NiwKMzImDNE26mDdFlM7nFmuKRrhNml5yzIqeFIbun5+ZbhkvmQ4bt1eDfUaPr6lmj+qlLTU0DOmpur0PkbfL99zyatrTd7a0uIr
+k0QmJ0g/VlN16kiTd74y+Pgd+QfFm8s1d/zM/HNaxVHIE/18NP6goUdVtK0qR3FOau4s0t/m20BqyX4cvAqJWvVqB/vEp3DPuc+r
+Cpchp0tFseGpIxpw9SacWsSBH7KkxgRQ6MwvvzFjX/wANtvaderkie+fPXzsOEO07vCRs8e+Oy9CV+/xZYkJ70iWpYwtAtbgJ0jt
+032hoTZtkZncCGPth4p5qxLy+7hDrcCj7cqodgAr9bh3H2FzRi0slm+whrXb8HdiWpWBylhm7W+rK8BZzEKliFIt39/JqvZC16LN
+VoaD4/iI08i749UO9vap7KJOtpFkdJzZ5ewqFxUiQKkmFCxEDg27mh2ZUAr+z5pWXIitLBvuLctkwGZf9LdIw/ZlXo4vaQq1GbxR
+MCcb7HS0KJ/SHAvZ1ExAINbCPdRWlzJ+CW4Ref0C9Yh0KLpR0rWESvqxbRWsZI6pEnA5YWfolIAemLu9T8tMe2NeWr+wAw4KHr14
+joC5jXxlweqrNfkRXmmRU7ZSiqqrGtxTe/bCa7e8DG6n2VSFw5ZeYO9d5f2oCdi/vm71qHR5FyoZJYQVLCdtIfzca+3gA/TdyyRx
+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
+'''
+install(*json.loads(zlib.decompress(base64.b64decode(PAYLOAD))))
+SETUP_END
+) || exit 1

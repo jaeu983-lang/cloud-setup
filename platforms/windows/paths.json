@@ -1,0 +1,12 @@
+{
+  "guide_path": "저장소 자리는 PC에서 `D:/Projects/guide_artifact_kit`이다. 없으면 프로젝트 옆에 guide_artifact_kit 저장소를 복제한다.",
+  "guide_shell": "powershell",
+  "python": "py -3",
+  "pdf_flag": " --pdf",
+  "pdf_check": "PDF도 내는 문서면 쪽마다 본다.",
+  "pdf_update": "PDF가 있으면 다시 만든다.",
+  "atlas_decisions": "C:/Projects/atlas/atlas_improvement/REDESIGN_PLAN.md",
+  "opus_command": "$cx = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { \"$HOME/.codex\" }; py -3 -X utf8 -I \"$cx/bin/opus_review.py\"",
+  "error_log": "%TEMP%/tmp.*/err",
+  "kill_tree": "taskkill /T /F"
+}

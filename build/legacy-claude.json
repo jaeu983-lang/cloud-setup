@@ -1,0 +1,57 @@
+{
+  "CLAUDE.md": [
+    "772d6824473f2cff4eada12daddbe32b4adf7c4675bff5496fd3bf45ee484bec",
+    "6ac1b8bf872b0b73c4f664f4d14e7202eefbd721ac1ff8f453d186df60bd2abe"
+  ],
+  "MODELS.md": [
+    "f00bdf0bb9051e7c9b3339fadae5ac2ea9f68ea3fb62359bad20cf9a7075abcb"
+  ],
+  "REPORTING.md": [
+    "555640457c6af0b855b3cc3f98e3787968d271c3b0006b0038bf848a8d4a3865"
+  ],
+  "agents/worker.md": [
+    "a3b8a9cad94a0e13b6710b68876f0347f35a8057708d170db5852dcc0a004596",
+    "3cf151a7a31a17e129f6c51be79648ab44538ea5e2876146bbcb666b44c179df"
+  ],
+  "bin/astra.sh": [
+    "2114bceed1a02724d49d0e0e5abd144c96e4e83113d82280cb1f46f61532d5a7",
+    "6dd81b1ba37297fdd6f6389c044ab7c7f7d2cc2ddccee01ac11dbd22cdda34e0"
+  ],
+  "bin/codex_check.sh": [
+    "1453ba40c1f863f4f85e854cb5644d3b9e94d5dd6e3614098af951cb6a03d2d0"
+  ],
+  "bin/codex_login.sh": [
+    "f6f609d148208c770c623c18601433fd64d741dfab57b7cead5f229d2deda21d"
+  ],
+  "bin/ds.sh": [
+    "5ca255003beddee3884ed990e2f194e0a303c18c81862c55aba10f48e8a1ce80",
+    "d045a3d151728b303e74853835f9e21df115d43870de294ad604d3c918894e29"
+  ],
+  "bin/session_start.sh": [
+    "08d78295f42433812e7b4119bd95736762aa98b06d9f6c8d636000b845466336"
+  ],
+  "briefs.md": [
+    "c99fb2cc465f7b224349be398d4b8e32ecbe2405a5e79ccf7be6d4432c67c381",
+    "b617d3cd56c783d3b78b65baaf9030b0a843a1ef0e033fdd02d61ebd0e4e89e7"
+  ],
+  "deepseek.md": [
+    "a4bf09c349513819e65c85643f862a2fbd4e2e2ad5e91c878791b4ef60de5898",
+    "e59b00416b210ca84bf2b3c6cd95688b51a13be31aa25c7d1fb4f4c4c96ead36"
+  ],
+  "md-structure-principles.md": [
+    "95533276567fefb31b3066d092d6500e337d17d6546d52c97e4da99078bde7e3"
+  ],
+  "skill-lock.json": [
+    "2bc9add8fc64a223f98f06379cb3e438c36582fcb6a5b63794bf89df7f4b4661"
+  ],
+  "skills-policy.tsv": [
+    "dc76670e1b6584e3d4575cd6f07f977df59da2fb04d9c5f9a8e368c7740b493e"
+  ],
+  "skills/astra/SKILL.md": [
+    "50a3c9205bb615a98c43be69be9e5408da02c783da3efcf2015a8381879a3ec1"
+  ],
+  "user-guide-writing.md": [
+    "c91340c25860c035af32c9e11a26684272c76072b6b15264a96229bdfd979fb7",
+    "d381b07eb8d95a12f0596a9cf34ff73a309268a91416bc42797d0e6c1b7e9ea3"
+  ]
+}

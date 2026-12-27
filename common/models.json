@@ -1,0 +1,7 @@
+{
+  "astra": "gpt-6.3-astra",
+  "opus": "claude-opus-5-6",
+  "opus_effort": "low",
+  "astra_effort": "low",
+  "review_effort": "medium"
+}

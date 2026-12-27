@@ -108,12 +108,21 @@ class Setup(unittest.TestCase):
         self.assertTrue((self.home / ".agents/skills/astra/SKILL.md").is_file())
         self.assertIn("신규 0개", self.run_setup())
 
+    def test_config_preserves_unrelated_fields(self):
+        self.root.mkdir()
+        config = self.root / "config.toml"
+        original = '# local\n[features]\napps = false\n'
+        config.write_text(original)
+        self.run_setup()
+        self.assertTrue(config.read_text().endswith(original))
+        self.assertIn("신규 0개", self.run_setup())
+
     def test_config_conflicts(self):
         self.root.mkdir()
         config = self.root / "config.toml"
-        config.write_text("# local")
+        config.write_text('model = "user-selected"')
         self.run_setup(False)
-        self.assertEqual(config.read_text(), "# local")
+        self.assertEqual(config.read_text(), 'model = "user-selected"')
         config.unlink()
         target = self.home / "empty"
         target.touch()

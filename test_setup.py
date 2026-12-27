@@ -30,6 +30,7 @@ class Setup(unittest.TestCase):
             fake = home / "bin/codex"
             fake.write_text("""#!/bin/bash
 case "$1 $2" in
+  "exec --help") echo --no-subagents; exit ;;
   "login status") [ -e "$HOME/signed_in" ] || [ -e "$HOME/.codex/auth.json" ]; exit ;;
   "login --device-auth") printf 'open \\033[94mhttps://auth.example/device\\033[0m\\ncode \\033[94mAB12-CD345\\033[0m\\n'; exit ;;
 esac
@@ -39,7 +40,7 @@ while [ $# -gt 0 ]; do [ "$1" = -o ] && echo reply > "$2"; shift; done
             fake.chmod(0o755)
             (home / "bin/pgrep").write_text("#!/bin/sh\nexit 1\n")      # a real sign-in on this machine must not be seen
             (home / "bin/pgrep").chmod(0o755)
-            env = {**{k: v for k, v in os.environ.items() if not k.startswith("CODEX_AUTH_")}, "HOME": str(home), "PATH": f"{home}/bin:{os.environ['PATH']}"}
+            env = {**{k: v for k, v in os.environ.items() if not k.startswith("CODEX_AUTH_") and k != "CODEX_HOME"}, "HOME": str(home), "PATH": f"{home}/bin:{os.environ['PATH']}"}
             run = lambda script, *a: subprocess.run(["bash", home / ".claude/bin" / script, *a], env=env, capture_output=True, text=True, timeout=30)
             astra = lambda mode, *a: run("astra.sh", mode, "--brief", home / "brief", "--out", home / "out", "--dir", home / "work", *a).returncode
 
@@ -74,6 +75,15 @@ while [ $# -gt 0 ]; do [ "$1" = -o ] && echo reply > "$2"; shift; done
                     self.assertIn(f"model_reasoning_effort={effort} ", args)
                     self.assertIn(f"-s {sandbox} ", args)
             self.assertEqual(astra("review", "--effort", "high"), 2)
+            self.assertIn("--no-subagents", (home / "args").read_text())
+            fake.write_text(fake.read_text().replace("echo --no-subagents", "echo legacy"))
+            self.assertEqual(astra("review"), 4)
+            self.assertIn("--disable multi_agent --disable multi_agent_v2", (home / "args").read_text())
+            custom = home / "custom codex home"
+            env.update(CODEX_HOME=str(custom), CODEX_AUTH_1=saved)
+            self.assertEqual(run("codex_check.sh").returncode, 0)
+            self.assertEqual((custom / "auth.json").read_text(), "saved sign-in")
+            self.assertFalse(auth.exists())
             models = home / ".claude/MODELS.md"
             models.write_text(models.read_text().replace("astra_medium: design ", "astra_medium: ").replace("astra_low: test ", "astra_low: design "))
             astra("design")                                  # MODELS.md, not the script, sets the effort

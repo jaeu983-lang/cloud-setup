@@ -1,0 +1,27 @@
+{
+  ".agents/skills/astra/SKILL.md": [
+    "ef2fdb3b40b13e53401d00b2409c9b465e3622114211479fd1a6df10c6deb8fd"
+  ],
+  "AGENTS.md": [
+    "2920024790912e98ab63de5501083bcfb4248b5b899e15545eedc48b28650188",
+    "e54b14841050dae8379737079f2a3d5b5603f5ac3fae5d4d9bcf4278d72e9c28",
+    "c2144f112263ba488414f7303cb0316af845deb2d88e929c9f90a8a41ed159f2"
+  ],
+  "bin/opus_review.py": [
+    "43e6070bfc4ae9503b779317510e151333b494dcbb61347f195e9ac231b233ce"
+  ],
+  "config.toml": [
+    "dfaa7211c965e63209e05b4e56ffcb477e374cb6dc1aad47ac725a95c124da1e"
+  ],
+  "rules/md-structure-principles.md": [
+    "d01c5adeb3003bce012426e02b5472fc50de0a078714ad0549ae040c6a14e3b1",
+    "18aca792a7074f4788552beb254e301f92b71493c55282dcaadfabef74192ced"
+  ],
+  "rules/skills-policy.tsv": [
+    "25cbcfae98fbc066866c14a1add0ef643bd2245bebe3582f9b4b0119b3d28cb6"
+  ],
+  "rules/user-guide-writing.md": [
+    "04bfe0a80afe181f87c6d6adef1e506f0da7360f6907e6d66bbaa7c55809dcfd",
+    "74b106933b6918364d347076825b6e81bc5697c588eb7a6507b1ce37827c421f"
+  ]
+}

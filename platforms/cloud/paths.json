@@ -1,0 +1,12 @@
+{
+  "guide_path": "guide_artifact_kit은 프로젝트 옆에 둔다. 비공개 저장소이므로 세션에 붙어 있어야 한다. 없으면 한계를 알리고 기존 설명서의 꼴을 따른다.",
+  "guide_shell": "bash",
+  "python": "python3",
+  "pdf_flag": "",
+  "pdf_check": "PDF 검증은 PC에서 수행한다.",
+  "pdf_update": "PDF 재생성은 PC에 남긴다.",
+  "atlas_decisions": "../atlas_improvement/REDESIGN_PLAN.md",
+  "opus_command": "python3 -I \"${CODEX_HOME:-$HOME/.codex}/bin/opus_review.py\"",
+  "error_log": "/tmp/tmp.*/err",
+  "kill_tree": "pkill -TERM -P"
+}

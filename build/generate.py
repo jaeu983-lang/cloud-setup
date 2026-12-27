@@ -1,0 +1,124 @@
+"""Render four self-contained installers from explicit source modules."""
+import base64
+import json
+from pathlib import Path
+import re
+import sys
+import textwrap
+import zlib
+
+ROOT = Path(__file__).resolve().parents[1]
+TARGETS = {
+    ("claude", "cloud"): "setup.sh",
+    ("codex", "cloud"): "codex/setup.sh",
+    ("claude", "windows"): "installers/windows/claude.py",
+    ("codex", "windows"): "installers/windows/codex.py",
+}
+LIMIT = 64 * 1024
+SECRET = re.compile(r"sk-[\w-]{20}|AKIA[0-9A-Z]{16}|gh[pousr]_\w{30}|github_pat_\w{30}|PRIVATE KEY|[\w.+-]+@[\w-]+\.[a-z]{2}")
+PLACEHOLDER = re.compile(r"{{([a-z_]+)}}")
+PONYTAIL = "4b36f09c2754e7663f93afe1ee8b79b684e59356"
+
+
+def read(name):
+    return (ROOT / name).read_text(encoding="utf-8")
+
+
+def settings(values, cloud):
+    hooks = [{"matcher": "startup|clear|compact", "hooks": [
+        dict(type="command", command="bash ~/.claude/bin/session_start.sh", timeout=15)]}]
+    result = dict(model=values["opus"], effortLevel=values["opus_effort"],
+                  modelSettings={values["opus"]: {"effortLevel": values["opus_effort"]}},
+                  autoCompactWindow=400000, hooks={"SessionStart": hooks})
+    if cloud:
+        command = 'K="$CLAUDE_PROJECT_DIR/kairos/cloud/start.sh"; [ ! -f "$K" ] || bash "$K"'
+        hooks.append({"matcher": "startup|resume|clear|compact", "hooks": [
+            dict(type="command", command=command, timeout=120)]})
+    else:
+        preset = json.loads(read("platforms/windows/claude-settings.json"))
+        result["env"] = {"CLAUDE_CODE_MAX_CONTEXT_TOKENS": preset["env"]["CLAUDE_CODE_MAX_CONTEXT_TOKENS"]}
+        result["statusLine"] = dict(type="command", command='powershell -NoProfile -File "$HOME/.claude/ponytail-statusline.ps1"')
+    return json.dumps(result, indent=2) + "\n"
+
+
+def files(agent, platform):
+    cloud = platform == "cloud"
+    claude = agent == "claude"
+    folder = "platforms/" + platform
+    values = {**json.loads(read("common/models.json")), **json.loads(read(folder + "/paths.json")),
+              "entry": "CLAUDE.md" if claude else "AGENTS.md",
+              "rules": "~/.claude" if claude else "rules",
+              "report": "REPORTING.md" if claude else "Reporting",
+              "research": "Long searches go to the investigation role." if claude else "Run long investigations directly.",
+              "ponytail": PONYTAIL, "codex_version": "0.180.0", "opencode_version": "2.6.7"}
+
+    def render(path):
+        return PLACEHOLDER.sub(lambda m: values[m[1]], read(path)).rstrip() + "\n"
+
+    for part in ("decisions", "workflow", "review", "code", "documents"):
+        values[part] = render(f"common/{part}.md").rstrip()
+    values["reporting"] = render("common/REPORTING.md").rstrip()
+    values["models"] = render(f"{agent}/MODELS.md").rstrip()
+    data = {("" if claude else "rules/") + name: render("common/" + name) for name in
+            ("md-structure-principles.md", "user-guide-writing.md", "skills-policy.tsv")}
+    if claude:
+        values["platform"] = render(folder + ("/CLOUD.md" if cloud else "/WINDOWS.md")).rstrip()
+        data["settings.json"] = settings(values, cloud)
+        data["REPORTING.md"] = values["reporting"] + "\n"
+        for name in ("CLAUDE.md", "MODELS.md", "briefs.md", "agents/worker.md", "agents/opus-reviewer.md",
+                     "deepseek.md", "bin/astra.sh", "bin/ds.sh", "skills/astra/SKILL.md"):
+            data[name] = render("claude/" + name)
+        data["bin/session_start.sh"] = render(folder + "/bin/session_start.sh")
+        if cloud:
+            data["bin/tools.sh"] = render(folder + "/tools.sh")
+            data["bin/codex_login.sh"] = render(folder + "/bin/codex_login.sh")
+            data["bin/codex_check.sh"] = render(folder + "/bin/codex_check.sh")
+        else:
+            data["ponytail-statusline.ps1"] = render(folder + "/ponytail-statusline.ps1")
+    else:
+        values["dispatch"] = render("codex/workflow.md").rstrip()
+        data["config.toml"] = 'model = "{astra}"\nmodel_reasoning_effort = "{astra_effort}"\n'.format(**values)
+        data["AGENTS.md"] = render("codex/AGENTS.md")
+        data[".agents/skills/astra/SKILL.md"] = render("codex/astra.md")
+        data["bin/opus_review.py"] = read("codex/opus_review.py")
+        if ('MODEL = "{opus}"'.format(**values) not in data["bin/opus_review.py"]
+                or '"--effort", "{opus_effort}"'.format(**values) not in data["bin/opus_review.py"]):
+            raise ValueError("Opus 모델 설정 불일치")
+    for name, body in data.items():
+        if PLACEHOLDER.search(body) or SECRET.search(body):
+            raise ValueError(f"변환 누락 또는 비밀값 의심 {name}")
+    return data
+
+
+def build(agent, platform):
+    skills = json.loads(read("common/skill-lock.json"))["skills"]
+    pin, = {s["commit"] for s in skills.values() if s["source"] == "backnotprop/pstack"}
+    pins = {"backnotprop/pstack": pin}
+    if agent == "codex":
+        pins["DietrichGebert/ponytail"] = PONYTAIL
+    legacy = json.loads(read(f"build/legacy-{agent}.json"))
+    data = json.dumps([files(agent, platform), pins, legacy, agent, platform], ensure_ascii=False)
+    payload = base64.b64encode(zlib.compress(data.encode(), 9)).decode()
+    body = ("# Generated by python -m build. Edit sources in cloud-setup.\n" +
+            read("build/install.py") + "\nimport base64, zlib\nPAYLOAD = '''\n" +
+            textwrap.fill(payload, 100) + "\n'''\ninstall(*json.loads(zlib.decompress(base64.b64decode(PAYLOAD))))\n")
+    if platform == "cloud":
+        body = "#!/usr/bin/env bash\n(\nset -eu\npython3 -I - <<'SETUP_END'\n" + body + "SETUP_END\n) || exit 1\n"
+    if len(body.encode()) > LIMIT or SECRET.search(body):
+        raise ValueError(f"{agent} {platform} 크기 또는 비밀값 검사 실패 {len(body.encode())}")
+    return body
+
+
+def main(only=None):
+    for (agent, platform), relative in TARGETS.items():
+        if only and agent != only:
+            continue
+        path = ROOT / relative
+        data = build(agent, platform).encode()
+        if sys.argv[1:] == ["--check"]:
+            if not path.exists() or path.read_bytes() != data:
+                sys.exit(f"다시 빌드하세요. {relative}")
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        print(relative, len(data))
