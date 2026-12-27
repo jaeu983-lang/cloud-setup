@@ -2,6 +2,12 @@
 
 {{core}}
 
+## Execution Style
+- Prioritize the simplest, minimal working change. Do not refactor adjacent code or add new abstractions unless explicitly asked.
+- If the user corrects you or sets a constraint, accept it immediately without defending your previous approach or lecturing.
+- Run targeted tests once after edits; do not re-run passing tests or repeat verification loops.
+- Omit preamble, architectural essays, and redundant summaries. Execute directly.
+
 {{decisions}}
 - Atlas 작업은 `{{atlas_decisions}}` A2/A4를 확인한다.
 
