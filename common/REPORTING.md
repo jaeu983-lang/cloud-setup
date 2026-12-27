@@ -17,7 +17,8 @@ Rules for every form:
 - Every number says whether it is measured or estimated, and what it rests on (a test run, a file, a count). A number that varies between runs (timing, pass rate) also gives its run count and spread and whether a cap was hit; if the spread exceeds the effect, call it inconclusive. A project's own pass rule (e.g. the Atlas gate) is reported by that rule.
 - Unverified things are always shown (a row or a column), never dropped to keep the table short.
 - Say which model did the work when workers are listed.
-- At most about 8 rows; if more, show the ones that need the user and give a count for the rest.
+- At most about 8 rows; if more, give a count for the rest. Every item that waits on the user is listed, even past 8 rows.
+- When the user runs `ketchup`, its layout replaces every layout rule here, status requests included: pictures and bullets instead of a table, every waiting item listed and covered by a recommendation (one may cover several items), and the evidence and risk in the reply, not only in a linked file. Numbers still state their basis, and unverified things are still marked, inline.
 - A plugin's required closing lines go into the 확인 안 된 것 row, not after the table.
 - pstack's goal restatement and principle naming (poteto-mode SKILL.md) are not separate lines: the outcome sentence carries the goal, and a principle is named only where it changed a decision.
 - A decision request ends with exactly one question and the recommended answer.
