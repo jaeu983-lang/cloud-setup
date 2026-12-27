@@ -11,6 +11,74 @@ from pathlib import Path
 import tempfile
 
 
+POCOCK = "mattpocock/skills"
+
+
+def pocock_files(git, pin, policy):
+    # Only these documents, no upstream scripts, hooks or other plugin skills.
+    out = {"rules/licenses/mattpocock-skills": git("show", pin + ":LICENSE")}
+    for name, scope in (("diagnosing-bugs", "Isolate unclear bugs and performance regressions. Stop before writing tests or fixing."),
+                        ("codebase-design", "Clarify a module interface or test seam. Use architect for system design.")):
+        if policy.get(("mattpocock-skills", name)) != "invocable":
+            continue
+        src = pin + ":skills/engineering/" + name + "/"
+        dst = ".agents/skills/" + name + "/"
+        body = git("show", src + "SKILL.md").decode().split("---\n", 2)[2]
+        if name == "diagnosing-bugs":
+            body = body[:body.index("## Phase 5:")]
+            body = "\n".join(s for s in body.splitlines() if "hitl-loop" not in s and
+                             "Phase 5" not in s and not s.startswith("**Show the ranked list"))
+            body += "\nRemove temporary debug logs. Pass the repro to pstack tdd once.\n"
+        else:
+            body = body[:body.index("- **Exploring alternative interfaces**")]
+            out[dst + "DEEPENING.md"] = git("show", src + "DEEPENING.md")
+        header = f"---\nname: {name}\ndescription: {scope}\n---\n"
+        out[dst + "SKILL.md"] = (header + body).encode()
+    return out
+
+
+def pocock_providers(extra, root, home, codex, strict=False):
+    # Respect existing user and native plugin installs. Only manage our own copies.
+    manifest = json.loads(current(root / ".cloud-setup-manifest.json") or b"{}")
+    if codex:
+        cfg = {}
+        raw = current(root / "config.toml")
+        if raw and b"mattpocock-skills@" in raw:
+            import tomllib
+            cfg = tomllib.loads(raw.decode("utf-8-sig"))
+        plugin = any(k.startswith("mattpocock-skills@") and v.get("enabled") is True
+                     for k, v in cfg.get("plugins", {}).items())
+    else:
+        cfg = json.loads(current(root / "settings.json") or b"{}")
+        plugin = any(k.startswith("mattpocock-skills@") and v is True
+                     for k, v in cfg.get("enabledPlugins", {}).items())
+    if plugin:
+        warning = "Pocock 전체 플러그인 설정 감지. tdd 중복 가능. pstack tdd만 사용하세요."
+        if strict:
+            raise SystemExit(warning + " 설치 중단")
+        print("경고", warning)
+    for key in list(extra):
+        if not key.endswith("/SKILL.md"):
+            continue
+        folder = key.removesuffix("SKILL.md")
+        name = Path(folder).name
+        path = (home if codex else root) / key
+        other = plugin or (codex and (root / "skills" / name / "SKILL.md").is_file())
+        if key not in manifest and (other or os.path.lexists(path.parent)):
+            print(name, "existing provider preserved")
+            for file in list(extra):
+                if file.startswith(folder):
+                    del extra[file]
+        elif other:
+            print(name, "local auto-invocation disabled")
+            if codex:
+                extra[folder + "agents/openai.yaml"] = b"policy:\n  allow_implicit_invocation: false\n"
+            else:
+                extra[key] = extra[key].replace(b"---\n", b"---\ndisable-model-invocation: true\n", 1)
+        elif codex:
+            extra[folder + "agents/openai.yaml"] = b"policy:\n  allow_implicit_invocation: true\n"
+
+
 def skill_files(repo, pin, policy, legacy):
     # Read the pinned tree without checking out or running any upstream scripts.
     with tempfile.TemporaryDirectory() as tmp:
@@ -23,6 +91,8 @@ def skill_files(repo, pin, policy, legacy):
 
         git("init", "-q")
         git("fetch", "-q", "--depth=1", f"https://github.com/{repo}.git", pin)
+        if repo == POCOCK:
+            return pocock_files(git, pin, policy)
         archive = git("archive", "--format=tar", pin, "skills", "LICENSE")
     result = {}
     source = repo.split("/")[1]
@@ -257,6 +327,8 @@ def install(files, pins, legacy, agent, platform):
             extra = {k.removeprefix(".agents/"): v for k, v in extra.items()
                      if not k.endswith("/agents/openai.yaml")}
             extra = preserve_legacy_links(extra, root, home)
+        if repo == POCOCK:
+            pocock_providers(extra, root, home, codex, mode == "required")
         if files.keys() & extra.keys():
             raise SystemExit(f"{repo} 스킬 경로 중복")
         files.update(extra)

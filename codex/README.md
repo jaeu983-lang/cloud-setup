@@ -69,7 +69,7 @@ npm install --global --prefix "$HOME/.local" --no-fund --no-audit @opencode/cli@
 
 - 다단계 작업이나 설계 판단에는 WORKFLOW.md를, 긴 보고에는 REPORTING.md를 필요할 때 읽는다. astra 스킬은 두 독립 검토자가 모두 실패했을 때만 주 세션이 직접 연다.
 - 외부 스킬을 받지 못하면 경고하고 건너뛴다. setup-pstack은 설치하지 않는다. 자동 호출은 common/skills-policy.tsv를 따르고, ponytail-task-to-pr는 직접 요청할 때만 쓴다.
-- 외부 스크립트를 실행하거나 플러그인 훅을 등록하지 않는다. Pocock 스킬은 이미 설치돼 있을 때만 정책표를 참고한다.
+- 외부 스크립트를 실행하거나 플러그인 훅을 등록하지 않는다. Matt Pocock은 [진단·모듈 설계 두 스킬](../README.md#matt-pocock-선별-설치)만 설치한다. TDD는 기존 pstack 스킬이 맡는다.
 - 넣지 않은 것: 작업자 브리프, 중첩 Codex 실행기, 자동 로그인, Kairos 자동 실행과 시작 훅. Codex 클라우드가 로컬 명령 훅을 지원하지 않는다.
 
 설치 스크립트 앞에 한 줄을 넣어 외부 스킬의 동작을 고를 수 있다.

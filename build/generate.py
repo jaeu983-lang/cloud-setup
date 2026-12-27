@@ -66,6 +66,10 @@ def files(agent, platform):
     prefix = "" if claude else "rules/"
     data[prefix + "WORKFLOW.md"] = values["workflow"] + "\n\n" + values["code"] + "\n"
     data[prefix + "REPORTING.md"] = values["reporting"] + "\n"
+    rows = [r.split("\t") for r in data[prefix + "skills-policy.tsv"].splitlines()[1:]]
+    selected = {r[0] for r in rows if r[1:3] == ["mattpocock-skills", "invocable"]}
+    if selected != set(CATALOG["pocock_skills"]) or "tdd" in selected:
+        raise ValueError("Pocock 스킬 목록과 정책이 다릅니다.")
     data["bin/doctor.py"] = render("diagnostics/doctor.py")
     if claude:
         values["platform"] = render(folder + ("/CLOUD.md" if cloud else "/WINDOWS.md")).rstrip()
@@ -103,6 +107,7 @@ def build(agent, platform):
     pins = {"backnotprop/pstack": pin}
     if agent == "codex":
         pins["DietrichGebert/ponytail"] = CATALOG["ponytail"]
+    pins["mattpocock/skills"] = CATALOG["pocock"]
     legacy = json.loads(read(f"build/legacy-{agent}.json"))
     data = json.dumps([files(agent, platform), pins, legacy, agent, platform], ensure_ascii=False)
     payload = base64.b64encode(zlib.compress(data.encode(), 9)).decode()

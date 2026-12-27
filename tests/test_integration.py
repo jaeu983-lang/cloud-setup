@@ -88,7 +88,7 @@ class Shared(unittest.TestCase):
                 patch("sys.stdout", new_callable=io.StringIO) as output:
             self.assertEqual(doctor["report"](), 0)
             self.assertIn("user-managed", output.getvalue())
-            self.assertIn("skills=1/59", output.getvalue())
+            self.assertIn("skills=1/61", output.getvalue())
             self.assertIn("Optional skills", output.getvalue())
 
     def test_doctor_detects_missing_hook_and_rule(self):

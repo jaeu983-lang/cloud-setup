@@ -117,9 +117,13 @@ def report():
     if codex:
         expected.update(r[0] for r in rows if r[1] == "ponytail" and r[2] != "off")
     expected.add("astra")
+    pocock = {r[0] for r in rows if r[1:3] == ["mattpocock-skills", "invocable"]}
+    expected.update(pocock)
     base = HOME if codex else ROOT
     verified = sum(matches(base / prefix / skill / "SKILL.md",
                            manifest.get(prefix + skill + "/SKILL.md")) for skill in expected)
+    print("Pocock managed:", ", ".join(sorted(s for s in pocock if
+          matches(base / prefix / s / "SKILL.md", manifest.get(prefix + s + "/SKILL.md")))) or "none")
     entry = "AGENTS.md" if codex else "CLAUDE.md"
     required = [entry, "bin/doctor.py", prefix + "astra/SKILL.md"]
     folder = "rules/" if codex else ""
@@ -153,6 +157,10 @@ def report():
         ok &= len(hooks) == 1 and "startup" in (hooks[0].get("matcher") or "startup").split("|")
         ok &= (cfg.get("model") == "{{opus}}" and cfg.get("effortLevel") == "{{opus_effort}}"
                and cfg.get("modelSettings", {}).get("{{opus}}", {}).get("effortLevel") == "{{opus_effort}}")
+    plugins = cfg.get("plugins" if codex else "enabledPlugins", {})
+    if any(k.startswith("mattpocock-skills@") and (v.get("enabled") if codex else v)
+           for k, v in plugins.items()):
+        print("Warning: full Pocock plugin configured. Check duplicate tdd. Use pstack tdd only.")
     print(AGENT, "core=ok" if ok else "core=changed-or-missing", f"skills={verified}/{len(expected)}")
     if verified != len(expected):
         print("Optional skills missing, unmanaged or changed. Check setup output.")

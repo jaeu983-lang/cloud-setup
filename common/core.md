@@ -15,7 +15,8 @@
 요구를 충족하는 가장 작은 구조를 택한다. 요청에 없는 기능·추상화·정리는 하지 않는다. 승인된 개편은 범위를 줄이지 않고 각 부분을 단순하게 만든다.
 
 ## 스킬
-- pstack은 절차, ponytail은 코딩을 맡는다. 복잡한 코드 작성·리뷰 시 설치된 ponytail을 참고한다. 이미 주입된 지침은 다시 읽지 않는다. Karpathy와 Pocock은 빈 곳만 보완한다.
+- pstack은 절차, ponytail은 코딩을 맡는다. 복잡한 코드 작성·리뷰 시 설치된 ponytail을 참고한다. 이미 주입된 지침은 다시 읽지 않는다. Karpathy는 빈 곳만 보완한다.
+- TDD·회귀 시험은 pstack의 `tdd`만 사용한다. Pocock은 원인 불명의 재현·가설 검증에 `diagnosing-bugs`, 모듈 인터페이스와 시험 경계에 `codebase-design`만 쓴다. 전체 설계는 `architect`가 맡는다. 같은 단계를 다시 실행하거나 추가로 위임하지 않는다.
 - DeepSeek는 사용자나 프로젝트가 명시할 때만 쓴다.
 - `{{rules}}/skills-policy.tsv`에서 off는 사용하지 않고 locked·user-only는 직접 요청할 때만 사용한다. 사용자가 끈 기능은 유지한다. 미등록 pstack·Pocock 스킬은 자동 호출하지 않는다.
 

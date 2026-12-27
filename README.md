@@ -19,11 +19,28 @@ PC와 클라우드에서 공통 규칙을 사용한다. 주 세션은 직접 작
 | 기능 | Claude Code | Codex |
 |---|---|---|
 | pstack | 사용자 스킬 | 사용자 스킬 |
+| Matt Pocock | 진단과 모듈 설계 2개 | 진단과 모듈 설계 2개 |
 | ponytail | 클라우드에서는 플러그인, PC는 기존 설치 확인 | 스킬 7개, 플러그인 훅 없음 |
 | astra | Codex CLI에 작업을 맡기는 스킬 | 검토자 둘 다 실패한 경우 직접 여는 자체 점검 |
 | 검토 도구 | Astra 호출기와 읽기 전용 Opus 에이전트 | 고정 버전의 Opus 호출기와 별도 Astra 세션 |
 
 두 프로그램의 스킬 사본은 독립적으로 갱신한다. 공통 정책표에서 승인한 스킬만 자동 호출 대상이며 새 pstack 스킬은 기본 잠금 상태다. 같은 이름의 astra는 역할이 다르므로 덮어쓰거나 서로 연결하지 않는다. 기존 PC 플러그인과 사용자 MCP 구성은 그대로 둔다.
+
+### Matt Pocock 선별 설치
+
+[공식 원본 1.3.2](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills/engineering)에서 두 스킬의 필요한 문서와 MIT 라이선스만 가져온다. 전체 플러그인, 추가 훅, 실행 스크립트는 설치하지 않는다.
+
+| 작업 | 담당 |
+|---|---|
+| 원인 불명의 버그와 성능 저하 재현, 가설 검증 | Pocock `diagnosing-bugs`의 진단 단계 |
+| TDD와 회귀 시험 | 기존 pstack `tdd`만 사용 |
+| 전체 구조와 대안 | pstack `architect` |
+| 모듈 인터페이스와 시험 경계 | Pocock `codebase-design`과 DEEPENING.md |
+| 코드 단순화 | ponytail |
+
+기존 진단 결과는 그대로 이어 쓴다. 별도 시험 루프, 병렬 에이전트 호출과 수동 입력 스크립트에 대한 원본 지시는 선별본에서 제외한다. 각 도구의 독립 검토 순서는 유지한다.
+
+기존 동명 사용자 폴더는 덮어쓰지 않는다. 전역 설정에서 Matt Pocock 전체 플러그인이 켜져 있으면 기존 설정을 보존하고 두 스킬의 신규 등록을 생략한다. 이미 설치한 관리 사본의 자동 호출도 끈다. 이 경우 전체 플러그인 자체의 tdd가 별도로 노출될 수 있어 경고한다. `required` 모드에서는 중복 가능성이 있으면 파일 변경 전에 중단한다. 프로젝트 전용 플러그인과 개별 수동 설치의 노출 여부는 해당 세션에서 따로 확인해야 한다.
 
 ## 설치본
 
@@ -94,7 +111,7 @@ py -3 -X utf8 -I "$cx/bin/doctor.py"
 | [claude/](claude) | Claude Code 진입 규칙, 역할, Astra·DeepSeek 호출 |
 | [codex/](codex) | Codex 진입 규칙, 역할, Opus 검토 도구, 모바일 화면 |
 | [platforms/](platforms) | Windows·클라우드 경로, 훅과 도구. Windows의 이전 개인 설정은 참고용으로 보관 |
-| [plugins/](plugins) | 고정 도구 버전과 ponytail 버전 및 스킬 목록 |
+| [plugins/](plugins) | 고정 도구 버전과 ponytail·Matt Pocock 스킬 목록 |
 | [diagnostics/](diagnostics) | 양쪽 설치 상태를 확인하는 공통 진단기 |
 | [build/](build) | 네 설치본의 생성·설치 코드와 이전 배포본 해시 |
 | [DECISIONS.md](DECISIONS.md) | 사용자 결정과 변경 이력 |

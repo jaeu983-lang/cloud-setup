@@ -196,7 +196,7 @@ class Setup(unittest.TestCase):
         self.run_setup(False)
         self.assertFalse(self.root.exists())
         del self.env["CODEX_SETUP_SKILLS"]
-        self.assertEqual(self.run_setup().count("설치 생략"), 2)
+        self.assertEqual(self.run_setup().count("설치 생략"), 3)
         self.assertTrue((self.root / "AGENTS.md").exists())
 
     @unittest.skipUnless(os.getenv("TEST_CODEX_SKILLS") == "1", "외부 다운로드 선택 시험")
@@ -220,7 +220,7 @@ class Setup(unittest.TestCase):
             probe = subprocess.run(["codex", "debug", "prompt-input", "probe"],
                                    env=self.env, cwd=self.home, capture_output=True,
                                    timeout=20, check=True, text=True)
-            for name in ("ponytail", "poteto-mode", "architect"):
+            for name in ("ponytail", "poteto-mode", "architect", "tdd", "diagnosing-bugs", "codebase-design"):
                 self.assertIn(f"/{name}/SKILL.md)", probe.stdout)
             for name in locked:
                 self.assertNotIn(f"/{name}/SKILL.md", probe.stdout)
