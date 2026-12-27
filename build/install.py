@@ -86,7 +86,8 @@ def skill_files(repo, pin, policy, legacy):
 
         def git(*args):
             return subprocess.run(
-                ["git", *args], cwd=tmp, check=True, capture_output=True, timeout=60,
+                # Git for Windows defaults to autocrlf=true, which rewrites archived skills to CRLF.
+                ["git", "-c", "core.autocrlf=false", *args], cwd=tmp, check=True, capture_output=True, timeout=60,
                 env=dict(env, GIT_TERMINAL_PROMPT="0")).stdout
 
         git("init", "-q")

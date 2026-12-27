@@ -27,7 +27,7 @@ Setup script 칸이 없는 관리형 환경에서는 설정을 게시하지 않�
 [작업 절차](workflow.md#독립-검토)에 따라 설계 반론·원인 진단·최종 검토는 Claude Opus 5.6 Low에 요청한다. 호출할 수 없으면 별도 Astra 6.3 Medium이 검토한다. 둘 다 불가할 때만 주 세션이 직접 점검하고 이유를 알린다.
 
 1. 설치본은 `CODEX_HOME/bin/opus_review.py`를 설치한다. Linux와 Windows x64에서 `~/.local/bin/claude`(Windows는 `claude.exe`)의 SHA-256이 [공식 배포본](https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.358/manifest.json) 2.1.358과 일치하면 재사용한다. 일반 CLI가 없으면 그 자리에 설치하고, 기존 버전이 다르면 `~/.local/share/cloud-setup/claude/2.1.358/`에 같은 파일명으로 검토용 CLI를 둔다. 기존 파일은 덮어쓰지 않는다. 다운로드를 생략하려면 설치 전에 `export CODEX_SETUP_CLAUDE=off`를 지정한다. 검토용 CLI 설치 실패는 Codex 기본 설정에 영향을 주지 않는다.
-2. Claude 구독자는 본인만 볼 수 있는 터미널에서 [claude setup-token](https://code.claude.com/docs/en/authentication#generate-a-long-lived-token)을 실행하고 브라우저에서 승인한다. 휴대폰에서는 [임시 인증 화면](mobile/README.md)을 열어 발급하고 복사할 수 있다. 토큰의 유효기간은 1년이다. 토큰은 채팅·저장소·설치 스크립트에 넣지 않는다.
+2. Windows PC에서 `CLAUDE_CODE_OAUTH_TOKEN`이 없으면 검토용 CLI가 기존 Claude 로그인을 사용하므로 2~3단계를 생략한다. 검토 도구는 인증 파일을 직접 열지 않는다. 클라우드의 Claude 구독자는 본인만 볼 수 있는 터미널에서 [claude setup-token](https://code.claude.com/docs/en/authentication#generate-a-long-lived-token)을 실행하고 브라우저에서 승인한다. 휴대폰에서는 [임시 인증 화면](mobile/README.md)을 열어 발급하고 복사할 수 있다. 토큰의 유효기간은 1년이다. 토큰은 채팅·저장소·설치 스크립트에 넣지 않는다.
 3. 환경 설정의 **HTTP 시크릿**에 토큰만 공백과 줄바꿈 없이 저장한다. 변수 이름은 `CLAUDE_CODE_OAUTH_TOKEN`, 허용 도메인은 `api.anthropic.com`으로 지정한다. 같은 이름의 일반 환경 변수를 중복으로 두지 않는다. 작업 전체에 일반 환경 변수로 넣으면 저장소의 빌드·시험 코드도 토큰 원문을 읽을 수 있다. 설치 단계에만 제공되는 비밀값은 실행 시 사용할 수 없다. 새 작업에도 쓰려면 환경 설정을 저장하고 개인 연결이 유지되는지 확인한다. 만료나 철회 시 Vault 값을 갱신한다.
 4. 실제 시험은 구독 사용량을 소모한다. 아래 명령은 공개 예시만 보내며 성공하면 검토 본문만 표시한다.
 

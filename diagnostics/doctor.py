@@ -27,6 +27,8 @@ def run(*args, timeout=15, codex_home=None):
            and k not in ("OPENAI_API_KEY", "OPENCODE_API_KEY", "CLAUDE_CONFIG_DIR")}
     if codex_home:
         env["CODEX_HOME"] = codex_home
+    # Windows only starts npm's .cmd shims by full path.
+    args = (shutil.which(args[0]) or args[0], *args[1:])
     try:
         result = subprocess.run(args, cwd=HOME, stdin=subprocess.DEVNULL, capture_output=True,
                                 env=dict(env, GIT_TERMINAL_PROMPT="0"), timeout=timeout)
