@@ -8,6 +8,6 @@ fi
 skill="$HOME/.claude/skills/session-start-hook/SKILL.md"
 if [ -f "$skill" ]; then
   sed -i -e 's/^IMPORTANT: //' \
-    -e '/^cat > .*session-start\.sh/,/^EOF$/{/^echo .{"async": true/d}' "$skill"
+    -e '/^cat > .*session-start\.sh/,/^EOF$/{/^echo .{"async": true/d}' "$skill" 2>/dev/null
 fi
 exit 0

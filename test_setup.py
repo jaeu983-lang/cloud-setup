@@ -25,7 +25,9 @@ class Setup(unittest.TestCase):
         with tempfile.TemporaryDirectory() as home:
             script = Path(home) / "start.sh"
             script.write_text(build_setup.files()["bin/session_start.sh"], encoding="utf-8")
-            run = lambda: self.assertEqual(subprocess.run(["bash", script], env={**os.environ, "HOME": home}, capture_output=True, text=True).stderr, "")
+            def run():
+                r = subprocess.run(["bash", script], env={**os.environ, "HOME": home}, capture_output=True, text=True)
+                self.assertEqual((r.returncode, r.stderr), (0, ""))
             run()                                            # no such skill: nothing to do
             skill = Path(home) / ".claude/skills/session-start-hook/SKILL.md"
             self.assertFalse(skill.exists())
