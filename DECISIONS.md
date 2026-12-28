@@ -36,6 +36,7 @@
 - 2026-12-27 (사용자) Claude Code와 Codex에 Matt Pocock을 필요한 범위만 적용한다. pstack의 `tdd`는 유지한다. 기존 Pocock의 `tdd` 우선 지시는 폐기한다.
 - 2026-12-27 (구현) Matt Pocock은 `diagnosing-bugs`의 진단과 `codebase-design`의 모듈 경계만 추가한다. 동일한 회귀 시험, 전체 설계, 별도 에이전트 위임이 반복되지 않도록 적용 범위를 한정한다.
 - 2026-12-27 (구현) 사용자의 PC 인증 문제 해결 요청에 따라 Windows의 Codex → Opus 검토는 `CLAUDE_CODE_OAUTH_TOKEN`이 없을 때 Claude CLI의 기존 로그인을 쓴다. 같은 날의 HTTP 시크릿 결정은 클라우드에 그대로 적용한다. 토큰이 있으면 토큰만 쓰고 실패해도 다른 로그인으로 바꾸지 않는다.
+- 2026-12-28 (사용자) `session-start-hook` 스킬의 수정(첫 견본의 비동기 설정과 `IMPORTANT` 삭제)을 cloud-setup으로 유지한다. (구현) 플랫폼이 세션마다 넣는 파일이므로 사본을 두지 않고, Claude 클라우드의 시작 훅이 해당 줄만 고친다.
 
 ## 규칙 본문에서 옮긴 날짜
 

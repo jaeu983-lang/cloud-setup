@@ -18,6 +18,24 @@ class Setup(unittest.TestCase):
                 self.assertEqual(r.returncode, 0, r.stderr.decode())
 
     @unittest.skipUnless(os.name == "posix", "the built scripts are for Linux")
+    def test_session_start_corrects_the_platform_hook_skill(self):
+        example = """```bash\necho '{"async": true, "asyncTimeout": 300000}'\n```\n"""
+        head = "cat > .claude/hooks/session-start.sh << 'EOF'\nset -e\n"
+        tail = 'cd "$X"\nEOF\n'
+        with tempfile.TemporaryDirectory() as home:
+            script = Path(home) / "start.sh"
+            script.write_text(build_setup.files()["bin/session_start.sh"], encoding="utf-8")
+            run = lambda: self.assertEqual(subprocess.run(["bash", script], env={**os.environ, "HOME": home}, capture_output=True, text=True).stderr, "")
+            run()                                            # no such skill: nothing to do
+            skill = Path(home) / ".claude/skills/session-start-hook/SKILL.md"
+            self.assertFalse(skill.exists())
+            skill.parent.mkdir(parents=True)
+            skill.write_text(example + head + """echo '{"async": true, "asyncTimeout": 300000}'\n""" + tail + "IMPORTANT: Verify it.\n")
+            for _ in range(2):                               # a second start changes nothing more
+                run()
+                self.assertEqual(skill.read_text(), example + head + tail + "Verify it.\n")
+
+    @unittest.skipUnless(os.name == "posix", "the built scripts are for Linux")
     def test_astra_and_sign_in_with_a_stand_in_codex(self):
         with tempfile.TemporaryDirectory() as home:
             home = Path(home)
