@@ -150,3 +150,11 @@ TEST_CODEX_SKILLS=1 python3 codex/test_setup.py
 ```
 
 기존 명령 `python3 build_setup.py`와 `python3 codex/build.py`도 각각 해당 도구의 두 설치본을 생성한다. 시험은 임시 홈을 사용한다. Windows용 설치본을 Linux에서 실행하는 시험은 Windows 자체의 권한·PowerShell·Git Bash 동작까지 확인하지 않는다.
+
+## 쇼츠 공용 Codex Cloud
+
+동일한 환경에서 cloud-setup, hermes-setup, hermes-ops, shottrace 체크아웃을 유지한다. Install script는 기존 Codex 설치본과 시스템 패키지를 재사용하고 /workspace/shared/shorts 가상환경에 SQLite, gpgv와 hermes-check를 준비한다. 점검기 원본은 hermes-ops/cloud/hermes/check.py다. 변경을 승인한 뒤 설치본도 같은 내용으로 갱신한다.
+
+새 채팅에서는 `source /workspace/shared/shorts/bin/activate` 후 `hermes-check`만 실행한다. 설치와 게시, 현재 실행 상태는 별개다. Cloud 환경 상태에서 HTTP 시크릿의 ready 및 대상 도메인과 일반 변수 CLOUDFLARE_ACCOUNT_ID를 확인한다. 동일 이름의 일반 변수와 시크릿을 중복 등록하지 않는다. 충돌 시 정상 환경을 유지하고 별도 초안에서 단일 바인딩을 시험한 뒤 전환한다.
+
+최초 연결과 키 복구는 hermes-setup/README.md, 장부와 서명 운영은 hermes-ops/cloud/hermes/README.md를 따른다. 장부와 키는 스냅샷에 넣지 않는다. 새 환경에서 누락돼도 VPS를 재설치하지 않는다.
