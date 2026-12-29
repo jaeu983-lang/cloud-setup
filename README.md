@@ -1,6 +1,8 @@
 # Claude Code와 Codex 전역 설정
 
-PC와 클라우드에서 공통 규칙을 사용한다. 주 세션은 직접 작업하고 독립 검토가 필요한 시점에만 아래 순서로 검토자를 부른다.
+[처음 설치](#설치본) · [설치 확인](#설치-상태-확인) · [충돌 해결](#갱신과-충돌) · [쇼츠 공용 환경](#쇼츠-공용-codex-cloud)
+
+이미 설정된 환경에서는 먼저 설치 상태를 확인한다. 주 세션은 독립 검토가 필요할 때만 아래 순서로 검토자를 호출한다.
 
 | 역할 | Claude Code | Codex |
 |---|---|---|
@@ -28,6 +30,9 @@ PC와 클라우드에서 공통 규칙을 사용한다. 주 세션은 직접 작
 
 ### Matt Pocock 선별 설치
 
+<details>
+<summary>설치 범위와 기존 플러그인이 있을 때의 처리</summary>
+
 [공식 원본 1.3.2](https://github.com/mattpocock/skills/tree/688f28b1fffc493a91d0d92f4a41ec1a8a853194/skills/engineering)에서 두 스킬의 필요한 문서와 MIT 라이선스만 가져온다. 전체 플러그인, 추가 훅, 실행 스크립트는 설치하지 않는다.
 
 | 작업 | 담당 |
@@ -41,6 +46,8 @@ PC와 클라우드에서 공통 규칙을 사용한다. 주 세션은 직접 작
 기존 진단 결과는 그대로 이어 쓴다. 별도 시험 루프, 병렬 에이전트 호출과 수동 입력 스크립트에 대한 원본 지시는 선별본에서 제외한다. 각 도구의 독립 검토 순서는 유지한다.
 
 기존 동명 사용자 폴더는 덮어쓰지 않는다. 전역 설정에서 Matt Pocock 전체 플러그인이 켜져 있으면 기존 설정을 보존하고 두 스킬의 신규 등록을 생략한다. 이미 설치한 관리 사본의 자동 호출도 끈다. 이 경우 전체 플러그인 자체의 tdd가 별도로 노출될 수 있어 경고한다. `required` 모드에서는 중복 가능성이 있으면 파일 변경 전에 중단한다. 프로젝트 전용 플러그인과 개별 수동 설치의 노출 여부는 해당 세션에서 따로 확인해야 한다.
+
+</details>
 
 ## 설치본
 
@@ -153,8 +160,12 @@ TEST_CODEX_SKILLS=1 python3 codex/test_setup.py
 
 ## 쇼츠 공용 Codex Cloud
 
-동일한 환경에서 cloud-setup, hermes-setup, hermes-ops, shottrace 체크아웃을 유지한다. Install script는 기존 Codex 설치본과 시스템 패키지를 재사용하고 /workspace/shared/shorts 가상환경에 SQLite, gpgv와 hermes-check를 준비한다. 점검기 원본은 hermes-ops/cloud/hermes/check.py다. 변경을 승인한 뒤 설치본도 같은 내용으로 갱신한다.
+기존 네 저장소와 공용 가상환경을 유지한다. 새 작업에서 다음 명령으로 오프라인 상태를 먼저 확인한다.
 
-새 채팅에서는 `source /workspace/shared/shorts/bin/activate` 후 `hermes-check`만 실행한다. 설치와 게시, 현재 실행 상태는 별개다. Cloud 환경 상태에서 HTTP 시크릿의 ready 및 대상 도메인과 일반 변수 CLOUDFLARE_ACCOUNT_ID를 확인한다. 동일 이름의 일반 변수와 시크릿을 중복 등록하지 않는다. 충돌 시 정상 환경을 유지하고 별도 초안에서 단일 바인딩을 시험한 뒤 전환한다.
+```bash
+source /workspace/shared/shorts/bin/activate && hermes-check
+```
 
-최초 연결과 키 복구는 hermes-setup/README.md, 장부와 서명 운영은 hermes-ops/cloud/hermes/README.md를 따른다. 장부와 키는 스냅샷에 넣지 않는다. 새 환경에서 누락돼도 VPS를 재설치하지 않는다.
+- **환경** 저장한 버전과 실행 중인 버전을 대조한다. HTTP 시크릿의 준비 상태·허용 도메인과 일반 변수 `CLOUDFLARE_ACCOUNT_ID`의 존재만 확인한다. 같은 이름을 두 방식으로 등록하지 않는다. 충돌은 별도 초안에서 해결한다.
+- **점검 범위** 설치 스크립트는 기존 설치본과 시스템 패키지를 재사용해 SQLite, gpgv와 점검기를 준비한다. 설치된 점검기는 `hermes-ops/cloud/hermes/check.py`와 버전이 다를 수 있다. 점검 통과만으로 실제 연결이나 서버 버전을 판단하지 않는다.
+- **재개** 각 작업 브랜치에서 최초 접속과 키 복구는 `hermes-setup/README.md`, 장부와 서명은 `hermes-ops/cloud/hermes/README.md`를 확인한다. 키나 장부가 없으면 기존 환경부터 확인한다. 스냅샷에 넣거나 VPS를 재설치하지 않는다.

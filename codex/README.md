@@ -1,13 +1,13 @@
 # Codex용 설치본
 
-이 디렉터리의 setup.sh만 Codex용이다. 저장소 루트의 setup.sh는 Claude Code 전용이다.
+Codex는 [codex/setup.sh](setup.sh)를 사용한다. 루트의 `setup.sh`는 Claude Code용이다. 이미 설치했다면 [설치 상태](../README.md#설치-상태-확인)나 [쇼츠 공용 환경](../README.md#쇼츠-공용-codex-cloud)부터 확인한다.
 
 ## 적용
 
-1. **모델 확인**: 대상 계정의 모델 선택기에 GPT-6.3 Astra와 Light(Low), Medium이 있는지 본다. 없으면 적용을 보류한다. 다른 모델로 바꾸지 않는다.
-2. **환경 선택**: [Codex 환경 설정](https://chatgpt.com/codex/settings/environments)에서 **실제로 작업할 환경**을 편집한다. 새 환경이면 필요한 저장소만 연결한다. 설치는 환경마다 따로 한다.
-3. **붙여 넣기**: 기존 설정을 보관한 뒤 수동 설정(Manual)의 Setup script에 [클라우드 설치 안내](../README.md#클라우드)의 Codex 명령을 넣는다. 기존 설치 절차는 지우지 말고 결합하며, 그것이 exit로 끝나면 그 앞에 넣는다.
-4. **확인**: 저장한 뒤 새 컨테이너에서 새 작업을 열어 적용된 지침, 스킬, 모델 표시를 본다. 진행 중인 대화에는 소급되지 않는다. 설치와 실행 단계가 같은 HOME과 CODEX_HOME을 써야 한다.
+1. 대상 계정에서 GPT-6.3 Astra와 Light(Low), Medium을 선택할 수 있는지 확인한다. 없으면 설치를 보류한다.
+2. [Codex 환경 설정](https://chatgpt.com/codex/settings/environments)에서 작업할 환경을 선택한다. 새 환경에는 필요한 저장소만 연결한다.
+3. 기존 설정을 보관하고 수동 설정의 Setup script에 [클라우드 설치 안내](../README.md#클라우드)의 Codex 명령을 추가한다. 기존 절차가 `exit`로 끝나면 그 앞에 넣는다.
+4. 저장한 뒤 새 컨테이너에서 지침·스킬·모델을 확인한다. 기존 대화에는 소급되지 않는다. 설치와 실행에 같은 `HOME`과 `CODEX_HOME`을 쓴다.
 
 Setup script 칸이 없는 관리형 환경에서는 설정을 게시하지 않는다. 이때와, 설치한 지침이 관리형 대화에 전달되지 않을 때는 설치로 생성한 CODEX_HOME/AGENTS.md 본문을 Codex 사용자 지침에 넣는다. 같은 지침이 이미 있으면 중복해 넣지 않는다.
 
@@ -27,13 +27,11 @@ Setup script 칸이 없는 관리형 환경에서는 설정을 게시하지 않�
 [작업 절차](workflow.md#독립-검토)에 따라 설계 반론·원인 진단·최종 검토는 Claude Opus 5.6 Low에 요청한다. 호출할 수 없으면 별도 Astra 6.3 Medium이 검토한다. 둘 다 불가할 때만 주 세션이 직접 점검하고 이유를 알린다.
 
 1. 설치본은 `CODEX_HOME/bin/opus_review.py`를 설치한다. Linux와 Windows x64에서 `~/.local/bin/claude`(Windows는 `claude.exe`)의 SHA-256이 [공식 배포본](https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.358/manifest.json) 2.1.358과 일치하면 재사용한다. 일반 CLI가 없으면 그 자리에 설치하고, 기존 버전이 다르면 `~/.local/share/cloud-setup/claude/2.1.358/`에 같은 파일명으로 검토용 CLI를 둔다. 기존 파일은 덮어쓰지 않는다. 다운로드를 생략하려면 설치 전에 `export CODEX_SETUP_CLAUDE=off`를 지정한다. 검토용 CLI 설치 실패는 Codex 기본 설정에 영향을 주지 않는다.
-2. Windows PC에서 `CLAUDE_CODE_OAUTH_TOKEN`이 없으면 검토용 CLI가 기존 Claude 로그인을 사용하므로 2~3단계를 생략한다. 검토 도구는 인증 파일을 직접 열지 않는다. 클라우드의 Claude 구독자는 본인만 볼 수 있는 터미널에서 [claude setup-token](https://code.claude.com/docs/en/authentication#generate-a-long-lived-token)을 실행하고 브라우저에서 승인한다. 휴대폰에서는 [임시 인증 화면](mobile/README.md)을 열어 발급하고 복사할 수 있다. 토큰의 유효기간은 1년이다. 토큰은 채팅·저장소·설치 스크립트에 넣지 않는다.
-3. 환경 설정의 **HTTP 시크릿**에 토큰만 공백과 줄바꿈 없이 저장한다. 변수 이름은 `CLAUDE_CODE_OAUTH_TOKEN`, 허용 도메인은 `api.anthropic.com`으로 지정한다. 같은 이름의 일반 환경 변수를 중복으로 두지 않는다. 작업 전체에 일반 환경 변수로 넣으면 저장소의 빌드·시험 코드도 토큰 원문을 읽을 수 있다. 설치 단계에만 제공되는 비밀값은 실행 시 사용할 수 없다. 새 작업에도 쓰려면 환경 설정을 저장하고 개인 연결이 유지되는지 확인한다. 만료나 철회 시 Vault 값을 갱신한다.
-4. 실제 시험은 구독 사용량을 소모한다. 아래 명령은 공개 예시만 보내며 성공하면 검토 본문만 표시한다.
+2. Windows PC에서 `CLAUDE_CODE_OAUTH_TOKEN`이 없으면 기존 Claude 로그인을 사용한다. 이 경우 새 토큰 발급과 HTTP 시크릿 등록은 건너뛴다. 검토 도구는 인증 파일을 직접 열지 않는다.
+3. 클라우드에서 최초 발급이나 갱신이 필요한 Claude 구독자는 본인만 볼 수 있는 터미널에서 [claude setup-token](https://code.claude.com/docs/en/authentication#generate-a-long-lived-token)을 실행하고 브라우저에서 승인한다. 휴대폰에서는 [임시 인증 화면](mobile/README.md)을 열어 발급하고 복사할 수 있다. 토큰의 유효기간은 1년이다. 토큰은 채팅·저장소·설치 스크립트에 넣지 않는다.
+4. 환경 설정의 **HTTP 시크릿**에 토큰만 공백과 줄바꿈 없이 저장한다. 변수 이름은 `CLAUDE_CODE_OAUTH_TOKEN`, 허용 도메인은 `api.anthropic.com`으로 지정한다. 같은 이름의 일반 환경 변수를 중복으로 두지 않는다. 작업 전체에 일반 환경 변수로 넣으면 저장소의 빌드·시험 코드도 토큰 원문을 읽을 수 있다. 설치 단계에만 제공되는 비밀값은 실행 시 사용할 수 없다. 새 작업에도 쓰려면 환경 설정을 저장하고 개인 연결이 유지되는지 확인한다. 만료나 철회 시 Vault 값을 갱신한다.
 
-```bash
-printf '%s\n' '빈 목록에서 합계를 원소 수로 나눌 때 발생할 문제를 검토하라.' | python3 -I "${CODEX_HOME:-$HOME/.codex}/bin/opus_review.py"
-```
+### 설치 확인과 실제 호출
 
 설치된 CLI만 확인하려면 아래 명령을 쓴다. 다운로드나 모델 호출 없이 실행 권한과 SHA-256을 검사한다. 종료 코드 0은 일치, 1은 확인 실패다. 실제 인증은 별도 확인이 필요하다.
 
@@ -41,7 +39,13 @@ printf '%s\n' '빈 목록에서 합계를 원소 수로 나눌 때 발생할 문
 python3 -I "${CODEX_HOME:-$HOME/.codex}/bin/opus_review.py" --check
 ```
 
-검토 도구는 승인된 자료만 표준 입력으로 받아 임시 폴더에서 도구 없이 실행한다. 인증 누락, 401, 바이너리 불일치, 시간 초과, 응답 모델이나 사용량 확인 실패 시 오류로 종료한다. 별도 Astra 호출은 [주 세션 지침](workflow.md#독립-검토)이 담당한다. 버전을 바꿀 때는 배포 주소와 체크섬을 함께 검증한다.
+실제 시험은 구독 사용량을 소모한다. 아래 명령은 공개 예시만 보내며 성공하면 검토 본문만 표시한다.
+
+```bash
+printf '%s\n' '빈 목록에서 합계를 원소 수로 나눌 때 발생할 문제를 검토하라.' | python3 -I "${CODEX_HOME:-$HOME/.codex}/bin/opus_review.py"
+```
+
+검토 도구는 승인된 자료만 표준 입력으로 받아 임시 폴더에서 도구 없이 실행한다. 인증 누락, 401, 바이너리 불일치, 시간 초과, 응답 모델이나 사용량 확인 실패 시 오류로 종료한다. 버전을 바꿀 때는 배포 주소와 체크섬을 함께 검증한다.
 
 ## OpenCode Go 선택 설정
 
