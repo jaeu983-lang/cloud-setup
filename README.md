@@ -16,7 +16,7 @@
 
 ## 공통 원칙과 차이
 
-두 도구는 같은 우선순위, 한국어 보고, 기존 변경 보존, 비밀 보호, 검토 시점을 적용한다. 간단한 질문과 사소한 수정은 별도 플레이북이나 표 없이 처리한다. 복잡한 작업은 WORKFLOW.md, 긴 보고는 REPORTING.md를 필요한 시점에 읽는다. 검토 시점과 안전 규칙은 기본 지침 안에 남는다.
+두 도구는 같은 우선순위, 한국어 보고, 기존 변경 보존, 비밀 보호, 검토 시점을 적용한다. Codex는 사소한 작업의 플레이북을 생략한다. [Claude Code 클라우드](platforms/cloud/CLOUD.md#작업-분류와-스킬-자동-선택)는 오타 수정이나 한 곳만 보면 되는 질문을 제외하고 요청 유형에 맞는 절차를 먼저 확인한다. 복잡한 작업은 WORKFLOW.md, 긴 보고는 REPORTING.md를 필요한 시점에 읽는다. 검토 시점과 안전 규칙은 기본 지침 안에 남는다.
 
 | 기능 | Claude Code | Codex |
 |---|---|---|
@@ -145,27 +145,28 @@ py -3 -X utf8 -I "$cx/bin/doctor.py"
 
 ## 고칠 때
 
-원본을 고치고 저장소 루트에서 다음 명령을 실행한다. 배포용 파일 안에는 압축된 자료가 들어 있어 직접 편집하지 않는다.
+배포용 파일에는 압축된 자료가 들어 있다. 설치본에 포함되는 원본을 수정했다면 먼저 `python3 -m build`로 네 설치본을 다시 만든다. README만 고쳤을 때는 저장소 루트에서 아래 검사로 시작한다.
 
 ```bash
-python3 -m build
 python3 -m build --check
 python3 test_setup.py
 python3 test_targets.py
 python3 -m unittest discover -s tests
-TEST_CODEX_SKILLS=1 python3 codex/test_setup.py
+python3 codex/test_setup.py
 ```
+
+외부 스킬 다운로드까지 확인할 때는 마지막 명령 대신 `TEST_CODEX_SKILLS=1 python3 codex/test_setup.py`를 실행한다.
 
 기존 명령 `python3 build_setup.py`와 `python3 codex/build.py`도 각각 해당 도구의 두 설치본을 생성한다. 시험은 임시 홈을 사용한다. Windows용 설치본을 Linux에서 실행하는 시험은 Windows 자체의 권한·PowerShell·Git Bash 동작까지 확인하지 않는다.
 
 ## 쇼츠 공용 Codex Cloud
 
-기존 네 저장소와 공용 가상환경을 유지한다. 새 작업에서 다음 명령으로 오프라인 상태를 먼저 확인한다.
+여기서 배포하는 전역 설정과 프로젝트의 공용 가상환경은 별도로 설치한다. 기존 네 저장소와 가상환경이 준비된 작업에서 아래 명령으로 오프라인 상태를 확인한다.
 
 ```bash
 source /workspace/shared/shorts/bin/activate && hermes-check
 ```
 
 - **환경** 저장한 버전과 실행 중인 버전을 대조한다. HTTP 시크릿의 준비 상태·허용 도메인과 일반 변수 `CLOUDFLARE_ACCOUNT_ID`의 존재만 확인한다. 같은 이름을 두 방식으로 등록하지 않는다. 충돌은 별도 초안에서 해결한다.
-- **점검 범위** 설치 스크립트는 기존 설치본과 시스템 패키지를 재사용해 SQLite, gpgv와 점검기를 준비한다. 설치된 점검기는 `hermes-ops/cloud/hermes/check.py`와 버전이 다를 수 있다. 점검 통과만으로 실제 연결이나 서버 버전을 판단하지 않는다.
-- **재개** 각 작업 브랜치에서 최초 접속과 키 복구는 `hermes-setup/README.md`, 장부와 서명은 `hermes-ops/cloud/hermes/README.md`를 확인한다. 키나 장부가 없으면 기존 환경부터 확인한다. 스냅샷에 넣거나 VPS를 재설치하지 않는다.
+- **점검 범위** 프로젝트 환경에서 SQLite, gpgv와 `hermes-check`를 따로 준비한다. 점검 명령이 없으면 전역 설정을 다시 설치하기 전에 프로젝트의 설치 단계와 가상환경 경로를 확인한다. 설치된 점검기는 `hermes-ops/cloud/hermes/check.py`와 버전이 다를 수 있다. 점검 통과만으로 실제 연결이나 서버 버전을 판단하지 않는다.
+- **재개** 각 저장소의 최신 `main`을 기준으로 최초 접속과 키 복구는 `hermes-setup/README.md`, 장부와 서명은 `hermes-ops/cloud/hermes/README.md`를 확인한다. 키나 장부가 없으면 기존 환경부터 확인한다. 스냅샷에 넣거나 VPS를 재설치하지 않는다.

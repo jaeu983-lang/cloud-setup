@@ -9,7 +9,9 @@ Codex는 [codex/setup.sh](setup.sh)를 사용한다. 루트의 `setup.sh`는 Cla
 3. 기존 설정을 보관하고 수동 설정의 Setup script에 [클라우드 설치 안내](../README.md#클라우드)의 Codex 명령을 추가한다. 기존 절차가 `exit`로 끝나면 그 앞에 넣는다.
 4. 저장한 뒤 새 컨테이너에서 지침·스킬·모델을 확인한다. 기존 대화에는 소급되지 않는다. 설치와 실행에 같은 `HOME`과 `CODEX_HOME`을 쓴다.
 
-Setup script 칸이 없는 관리형 환경에서는 설정을 게시하지 않는다. 이때와, 설치한 지침이 관리형 대화에 전달되지 않을 때는 설치로 생성한 CODEX_HOME/AGENTS.md 본문을 Codex 사용자 지침에 넣는다. 같은 지침이 이미 있으면 중복해 넣지 않는다.
+클라우드 설치본은 계정의 기본 홈을 사용하고 `/workspace` 폴더가 있을 때 [전역 지침 위치 안내](workspace.py)를 `/workspace/AGENTS.md`에 추가한다. 그 파일이 이미 있으면 그대로 둔다.
+
+Setup script 칸이 없거나 설치한 지침이 대화에 전달되지 않으면 설정의 **개인 설정 → 맞춤 지침 → Codex**에서 전역 지침을 확인한다. 같은 지침을 중복 등록하지 않는다.
 
 ## 모델과 강도
 
@@ -28,12 +30,12 @@ Setup script 칸이 없는 관리형 환경에서는 설정을 게시하지 않�
 
 1. 설치본은 `CODEX_HOME/bin/opus_review.py`를 설치한다. Linux와 Windows x64에서 `~/.local/bin/claude`(Windows는 `claude.exe`)의 SHA-256이 [공식 배포본](https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.358/manifest.json) 2.1.358과 일치하면 재사용한다. 일반 CLI가 없으면 그 자리에 설치하고, 기존 버전이 다르면 `~/.local/share/cloud-setup/claude/2.1.358/`에 같은 파일명으로 검토용 CLI를 둔다. 기존 파일은 덮어쓰지 않는다. 다운로드를 생략하려면 설치 전에 `export CODEX_SETUP_CLAUDE=off`를 지정한다. 검토용 CLI 설치 실패는 Codex 기본 설정에 영향을 주지 않는다.
 2. Windows PC에서 `CLAUDE_CODE_OAUTH_TOKEN`이 없으면 기존 Claude 로그인을 사용한다. 이 경우 새 토큰 발급과 HTTP 시크릿 등록은 건너뛴다. 검토 도구는 인증 파일을 직접 열지 않는다.
-3. 클라우드에서 최초 발급이나 갱신이 필요한 Claude 구독자는 본인만 볼 수 있는 터미널에서 [claude setup-token](https://code.claude.com/docs/en/authentication#generate-a-long-lived-token)을 실행하고 브라우저에서 승인한다. 휴대폰에서는 [임시 인증 화면](mobile/README.md)을 열어 발급하고 복사할 수 있다. 토큰의 유효기간은 1년이다. 토큰은 채팅·저장소·설치 스크립트에 넣지 않는다.
+3. 클라우드에서 최초 발급이나 갱신이 필요한 Claude 구독자는 본인만 볼 수 있는 터미널에서 [claude setup-token](https://code.claude.com/docs/en/authentication#generate-a-long-lived-token)을 실행하고 브라우저에서 승인한다. 휴대폰에서는 [임시 인증 화면](mobile/README.md)을 열어 발급하고 복사할 수 있다. 토큰은 채팅·저장소·설치 스크립트에 넣지 않는다.
 4. 환경 설정의 **HTTP 시크릿**에 토큰만 공백과 줄바꿈 없이 저장한다. 변수 이름은 `CLAUDE_CODE_OAUTH_TOKEN`, 허용 도메인은 `api.anthropic.com`으로 지정한다. 같은 이름의 일반 환경 변수를 중복으로 두지 않는다. 작업 전체에 일반 환경 변수로 넣으면 저장소의 빌드·시험 코드도 토큰 원문을 읽을 수 있다. 설치 단계에만 제공되는 비밀값은 실행 시 사용할 수 없다. 새 작업에도 쓰려면 환경 설정을 저장하고 개인 연결이 유지되는지 확인한다. 만료나 철회 시 Vault 값을 갱신한다.
 
 ### 설치 확인과 실제 호출
 
-설치된 CLI만 확인하려면 아래 명령을 쓴다. 다운로드나 모델 호출 없이 실행 권한과 SHA-256을 검사한다. 종료 코드 0은 일치, 1은 확인 실패다. 실제 인증은 별도 확인이 필요하다.
+설치된 CLI만 확인하려면 아래 Bash 명령을 쓴다. 다운로드나 모델 호출 없이 실행 권한과 SHA-256을 검사한다. 종료 코드 0은 일치, 1은 확인 실패다. 실제 인증은 별도 확인이 필요하다.
 
 ```bash
 python3 -I "${CODEX_HOME:-$HOME/.codex}/bin/opus_review.py" --check
@@ -58,13 +60,13 @@ npm install --global --prefix "$HOME/.local" --no-fund --no-audit @opencode/cli@
 
 ## 설치되는 것
 
-클라우드는 Bash, PC는 PowerShell에서 실행한다. Python 3.11 이상을 권장한다. 외부 스킬에는 Git과 github.com 접속도 필요하다.
+클라우드 환경은 Bash, Windows PC는 PowerShell에서 [해당 설치본](../README.md#설치본)을 실행한다. Python 3.11 이상을 권장한다. 외부 스킬에는 Git과 github.com 접속도 필요하다.
 
 | 자리 | 파일 | 원본 |
 |---|---|---|
-| CODEX_HOME(기본 ~/.codex) | AGENTS.md | AGENTS.md, MODELS.md, workflow.md와 common/의 규칙 |
+| CODEX_HOME(기본 ~/.codex) | AGENTS.md | AGENTS.md, MODELS.md, workflow.md, common/의 규칙과 클라우드 전용 [cloud-intake.md](cloud-intake.md) |
 | 같은 곳 | config.toml | common/models.json |
-| 같은 곳의 bin/ | 독립 검토 도구 | opus_review.py |
+| 같은 곳의 bin/ | 설치 상태 진단과 독립 검토 | [doctor.py](../diagnostics/doctor.py), [opus_review.py](opus_review.py) |
 | ~/.local/bin/ 또는 위 검토용 경로 | claude 또는 claude.exe | Anthropic 공식 Linux 또는 Windows x64 배포본 |
 | CODEX_HOME/rules/ | WORKFLOW.md, REPORTING.md, md-structure-principles.md, user-guide-writing.md, skills-policy.tsv | common/ |
 | CODEX_HOME/rules/licenses/ | 외부 스킬의 라이선스 | 각 저장소 |
