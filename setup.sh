@@ -12,6 +12,7 @@ import os
 import subprocess
 import sys
 import tarfile
+import time
 from pathlib import Path
 import tempfile
 
@@ -106,7 +107,14 @@ def skill_files(repo, pin, policy, legacy):
                 env=dict(env, GIT_TERMINAL_PROMPT="0")).stdout
 
         git("init", "-q")
-        git("fetch", "-q", "--depth=1", f"https://github.com/{repo}.git", pin)
+        for wait in (2, 5, None):  # A skipped download would stay in the cached environment for days.
+            try:
+                git("fetch", "-q", "--depth=1", f"https://github.com/{repo}.git", pin)
+                break
+            except subprocess.CalledProcessError:
+                if wait is None:
+                    raise
+                time.sleep(wait)
         if repo == POCOCK:
             return pocock_files(git, pin, policy)
         archive = git("archive", "--format=tar", pin, "skills", "LICENSE")

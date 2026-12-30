@@ -1,10 +1,12 @@
 """Run every generated bundle offline. Windows payloads run under the host Python."""
+import io
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 from unittest import mock
@@ -112,6 +114,26 @@ class Targets(unittest.TestCase):
         path.write_bytes(path.read_bytes().replace(b"medium", b"high"))
         with self.assertRaises(SystemExit):
             install.apply({"config.toml": header}, self.home, self.home, {}, "cloud")
+
+    def test_skill_download_retries(self):
+        empty = io.BytesIO()
+        tarfile.open(fileobj=empty, mode="w").close()
+        for failures, ok in ((2, True), (3, False)):
+            fetches = []
+
+            def run(args, **_):
+                if "fetch" in args:
+                    fetches.append(args)
+                    if len(fetches) <= failures:
+                        raise subprocess.CalledProcessError(128, args)
+                return subprocess.CompletedProcess(args, 0, empty.getvalue())
+            with self.subTest(failures=failures), mock.patch.object(install.subprocess, "run", run), mock.patch("time.sleep"):
+                if ok:
+                    self.assertEqual(install.skill_files("backnotprop/pstack", "pin", {}, {}), {})
+                else:
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        install.skill_files("backnotprop/pstack", "pin", {}, {})
+                self.assertEqual(len(fetches), 3)
 
     def test_rollback(self):
         path = self.home / "first"

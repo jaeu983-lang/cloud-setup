@@ -66,7 +66,9 @@ Claude Code
 
 ```bash
 set -eo pipefail
-curl -fsSL https://raw.githubusercontent.com/jaeu983-lang/cloud-setup/main/setup.sh | bash
+f=$(mktemp)
+curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o "$f" https://raw.githubusercontent.com/jaeu983-lang/cloud-setup/main/setup.sh
+bash "$f"
 python3 -I "$HOME/.claude/bin/doctor.py"
 ```
 
@@ -74,11 +76,13 @@ Codex
 
 ```bash
 set -eo pipefail
-curl -fsSL https://raw.githubusercontent.com/jaeu983-lang/cloud-setup/main/codex/setup.sh | bash
+f=$(mktemp)
+curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o "$f" https://raw.githubusercontent.com/jaeu983-lang/cloud-setup/main/codex/setup.sh
+bash "$f"
 python3 -I "${CODEX_HOME:-$HOME/.codex}/bin/doctor.py"
 ```
 
-설치할 때마다 `main`의 최신본을 받으므로 갱신할 때 다시 붙여 넣지 않는다. 설치 결과가 캐시된 환경에는 늦게 반영될 수 있고, 이미 열린 세션에는 적용되지 않는다. 저장소가 비공개로 바뀌거나 GitHub에 연결할 수 없으면 설치가 실패한다. 이때는 설치본 전체를 붙여 넣는다. 붙여 넣은 설치본은 자동으로 바뀌지 않는다.
+설치할 때마다 `main`의 최신본을 받으므로 갱신할 때 다시 붙여 넣지 않는다. 설치 결과가 캐시된 환경에는 이틀쯤 늦게 반영될 수 있다. 바로 반영하려면 스크립트 맨 위에 날짜 주석을 넣거나 바꾼다. 이미 열린 세션에는 적용되지 않는다. 다운로드가 일시적으로 실패하면 다시 시도한다. 저장소가 비공개로 바뀌거나 GitHub에 연결할 수 없으면 설치가 실패한다. 이때는 설치본 전체를 붙여 넣는다. 붙여 넣은 설치본은 자동으로 바뀌지 않는다.
 
 환경 변경을 저장하고 새 세션에서 모델과 지침을 확인한다. 관리형 대화는 화면에서 지정한 모델이 우선할 수 있다.
 
