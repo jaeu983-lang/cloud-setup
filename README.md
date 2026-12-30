@@ -7,9 +7,10 @@
 | 역할 | Claude Code | Codex |
 |---|---|---|
 | 주 작업 | Opus 5.6 Low | Astra 6.3 Low |
-| 중요한 판단 | Opus 5.6 Low | Astra 6.3 Medium |
-| 설계 반론·원인 진단·최종 검토 | Astra 6.3 Medium | Opus 5.6 Low |
-| 첫 검토자 호출 실패 | 별도 Opus 5.6 Low | 별도 Astra 6.3 Medium |
+| 중요한 판단 | Opus 5.6 Low | Astra 6.3 High |
+| 설계 반론·원인 진단·최종 검토 | Astra 6.3 High | Opus 5.6 Low |
+| 첫 검토자 호출 실패 | 별도 Opus 5.6 Low | 별도 Astra 6.3 High |
+| Claude 사용량 부족 | Opus는 Astra High, Sonnet은 Astra Low, Haiku는 Luna Low가 대신함 | 해당 없음 |
 
 인증 실패(401), 시간 초과, 빈 응답도 호출 실패다. 주 세션이 새 검토자를 호출하며 검토자는 다시 위임하지 않는다. 둘 다 실패했을 때만 주 세션이 직접 점검하고 독립 검토를 못 한 이유를 밝힌다. 이 동작은 에이전트 지침과 호출 도구를 함께 사용한다. CLI 단독 호출이 실패하면 오류 상태로 종료한다.
 

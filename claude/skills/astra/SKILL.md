@@ -15,6 +15,7 @@ When to call: `~/.claude/CLAUDE.md`, Astra dispatch. Model and effort: `~/.claud
    - Do not write your own suspicion or verdict. An independent view is the point.
 2. Run it in the background (it takes minutes) and keep working on what does not depend on it, outside `--dir`:
    `bash ~/.claude/bin/astra.sh design|diagnose|review|test|read|verify|build --dir <project> --brief <file> --out <file>`
+   `--effort high` raises a low mode; `--model luna` works only with `read`. When to use either: MODELS.md.
    `build`, `test` and `verify` can write under `--dir` but have no network and cannot commit: give `build` and `test` their own worktree, one per lane, then read the diff, test and commit it yourself. The worktree of `test` is at the commit before the change, so it cannot see the implementation.
 3. Read the reply and check each finding against the code or by a run. Apply only confirmed ones. A full redesign proposal becomes a fork for the user, not an edit.
 4. Tell the user in one line what Astra changed, or that nothing survived the check.

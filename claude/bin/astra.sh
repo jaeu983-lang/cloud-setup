@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# astra.sh design|diagnose|review|test|read|verify|build --brief F --out F [--dir D] [--effort low|medium]
-# One GPT run through codex exec; only verify (tests need to write), test and build may write, under --dir and the temp folder. Mode rules come from briefs.md, the model and each mode's effort from MODELS.md ("astra_model:", "astra_medium:", "astra_low:").
+# astra.sh design|diagnose|review|test|read|verify|build --brief F --out F [--dir D] [--effort low|high] [--model astra|luna]
+# One GPT run through codex exec; only verify (tests need to write), test and build may write, under --dir and the temp folder. Mode rules come from briefs.md, the model and each mode's effort from MODELS.md ("astra_model:", "luna_model:", "astra_high:", "astra_low:").
 # Exit: 0 ok, 2 usage/config, 4 files under --dir changed during a run other than build or test, 5 call failed or empty reply, 6 Codex unavailable, 7 timeout (ASTRA_TIMEOUT, default 1800 s).
 [ -z "${CLOUD_SETUP_REVIEWER:-}" ] || { echo "Nested review refused"; exit 2; }
 CL="$HOME/.claude"
@@ -18,21 +18,22 @@ case "${1:-}" in
   *) usage ;;
 esac
 mode=$1; shift
-effort=$(tr -d '\r' <"$CL/MODELS.md" | sed -nE "s/^astra_(low|medium):(.* )?$mode( .*)?\$/\1/p" | head -1)
-[ -n "$effort" ] || { echo "CONFIG: no astra_low or astra_medium line in MODELS.md names '$mode'" >&2; exit 2; }
+effort=$(tr -d '\r' <"$CL/MODELS.md" | sed -nE "s/^astra_(low|high):(.* )?$mode( .*)?\$/\1/p" | head -1)
+[ -n "$effort" ] || { echo "CONFIG: no astra_low or astra_high line in MODELS.md names '$mode'" >&2; exit 2; }
 [ $mode = verify ] && access="Edit no source file; only what the named commands write themselves may change. Your reply is the result."
 case $mode in build|test) access="Edit only the files the brief names, in this folder. Do not commit. First word of the reply: DONE, ISSUES or BLOCKED; then the files changed and the real test result." ;; esac
-brief=; out=; dir=.
+brief=; out=; dir=.; name=astra
 while [ $# -gt 0 ]; do
   [ $# -ge 2 ] || usage
-  case "$1" in --brief) brief=$2 ;; --out) out=$2 ;; --dir) dir=$2 ;; --effort) effort=$2 ;; *) usage ;; esac
+  case "$1" in --brief) brief=$2 ;; --out) out=$2 ;; --dir) dir=$2 ;; --effort) effort=$2 ;; --model) name=$2 ;; *) usage ;; esac
   shift 2
 done
-case "$effort" in low|medium) ;; *) usage ;; esac
+case "$effort" in low|high) ;; *) usage ;; esac
+case "$name:$mode:$effort" in astra:*|luna:read:low) ;; *) usage ;; esac
 [ -s "$brief" ] && [ -n "$out" ] && [ -d "$dir" ] || usage
-model=$(sed -n 's/^astra_model:[[:space:]]*//p' "$CL/MODELS.md" | head -1 | tr -d '\r[:space:]')
+model=$(sed -n "s/^${name}_model:[[:space:]]*//p" "$CL/MODELS.md" | head -1 | tr -d '\r[:space:]')
 rules=$(awk -v s="## $section" '{sub(/\r$/,"")} $0==s{f=1;next} /^## /{f=0} f&&/^```/{c=!c;next} f&&!c' "$CL/briefs.md")
-[ -n "$model" ] && [ -n "$rules" ] || { echo "CONFIG: astra_model in MODELS.md or section '$section' in briefs.md is missing" >&2; exit 2; }
+[ -n "$model" ] && [ -n "$rules" ] || { echo "CONFIG: ${name}_model in MODELS.md or section '$section' in briefs.md is missing" >&2; exit 2; }
 
 unset CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_API_KEY OPENCODE_API_KEY
 if [ -f "$CL/bin/codex_check.sh" ]; then
@@ -58,7 +59,7 @@ cat "$brief"; } >"$tmp/prompt.md"
 # The Windows sandbox follows folder ACLs, so read-only still allows writes where "Authenticated Users" may modify
 # (measured 2026-12-24; most project folders here). The snapshot detects a write, it does not prevent one.
 # shortcut: size+mtime under --dir only; hashing or a throwaway copy if this ever proves too weak.
-snap() { (cd "$dir" && find . \( -name .git -o -name node_modules -o -name __pycache__ -o -name .venv \) -prune -o -type f -printf '%p\t%s\t%T@\n' | sort; git rev-parse HEAD 2>/dev/null; git diff --cached --raw 2>/dev/null); }
+snap() { (cd "$dir" && find . \( -name .git -o -name node_modules -o -name __pycache__ -o -name .pytest_cache -o -name .venv \) -prune -o -type f -printf '%p\t%s\t%T@\n' | sort; git rev-parse HEAD 2>/dev/null; git diff --cached --raw 2>/dev/null); }
 snap >"$tmp/before"
 # --ignore-user-config, --disable apps: no MCP servers or mail/drive/GitHub connectors, which the sandbox does not cover.
 cwd=$(cd "$dir" && pwd) || exit 2

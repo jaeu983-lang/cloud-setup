@@ -167,7 +167,7 @@ def report():
         print("Optional skills missing, unmanaged or changed. Check setup output.")
     if codex:
         ready = ok and run(sys.executable, "-I", ROOT / "bin/opus_review.py", "--check", timeout=45) is not None
-        print("Opus SHA-256:", "verified" if ready else "unverified", "fallback=Astra Medium")
+        print("Opus SHA-256:", "verified" if ready else "unverified", "fallback=Astra High")
     else:
         print("ponytail:", plugin(), "expected", VERSION)
         print("Codex CLI:", cli("codex"), "target", CODEX, "fallback=Opus Low")

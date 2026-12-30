@@ -68,7 +68,7 @@ class Setup(unittest.TestCase):
         self.assertIn("주 담당은 GPT-6.3 Astra", rules)
         review = rules.split("## 독립 검토", 1)[1]
         opus = review.index("claude-opus-5-6, low")
-        fallback = review.index("Opus 연결이 없거나 호출이 실패하면 별도 GPT-6.3 Astra(gpt-6.3-astra, medium)")
+        fallback = review.index("Opus 연결이 없거나 호출이 실패하면 별도 GPT-6.3 Astra(gpt-6.3-astra, high)")
         direct = review.index("두 검토자 모두 실패했을 때만 주 세션")
         self.assertLess(opus, fallback)
         self.assertLess(fallback, direct)
@@ -271,10 +271,10 @@ class Setup(unittest.TestCase):
     @unittest.skipUnless(shutil.which("codex"), "Codex CLI 필요")
     def test_codex(self):
         self.run_setup()
-        for effort in ("low", "medium"):
+        for effort in ("low", "high"):
             command = ["codex"]
-            if effort == "medium":
-                command += ["-c", 'model_reasoning_effort="medium"']
+            if effort == "high":
+                command += ["-c", 'model_reasoning_effort="high"']
             probe = subprocess.run(command + ["debug", "prompt-input", "probe"],
                                    env=self.env, cwd=self.home, capture_output=True,
                                    timeout=20, check=True)

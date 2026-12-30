@@ -4,7 +4,7 @@ Codex는 [codex/setup.sh](setup.sh)를 사용한다. 루트의 `setup.sh`는 Cla
 
 ## 적용
 
-1. 대상 계정에서 GPT-6.3 Astra와 Light(Low), Medium을 선택할 수 있는지 확인한다. 없으면 설치를 보류한다.
+1. 대상 계정에서 GPT-6.3 Astra와 Light(Low), High를 선택할 수 있는지 확인한다. 없으면 설치를 보류한다.
 2. [Codex 환경 설정](https://chatgpt.com/codex/settings/environments)에서 작업할 환경을 선택한다. 새 환경에는 필요한 저장소만 연결한다.
 3. 기존 설정을 보관하고 수동 설정의 Setup script에 [클라우드 설치 안내](../README.md#클라우드)의 Codex 명령을 추가한다. 기존 절차가 `exit`로 끝나면 그 앞에 넣는다.
 4. 저장한 뒤 새 컨테이너에서 지침·스킬·모델을 확인한다. 기존 대화에는 소급되지 않는다. 설치와 실행에 같은 `HOME`과 `CODEX_HOME`을 쓴다.
@@ -15,18 +15,18 @@ Setup script 칸이 없거나 설치한 지침이 대화에 전달되지 않으�
 
 ## 모델과 강도
 
-기본은 Light(Low)다. 중요한 분석과 판단에만 Medium을 고르고, 끝나면 Light로 돌아간다.
+기본은 Light(Low)다. 중요한 분석과 판단에만 High를 고르고, 끝나면 Light로 돌아간다.
 
 - **관리형 대화**: 사용자가 모델 선택기에서 직접 고른다. 설치본이나 지침으로는 바뀌지 않는다.
 - **CLI**: 설치된 config.toml이 low로 시작한다. 진행 중에는 /model에서 고르고, 중요한 판단을 위한 세션은 사용자가 따로 연다. 주 세션은 중첩 `codex exec`를 실행하지 않는다.
 
   ```bash
-  codex -m gpt-6.3-astra -c 'model_reasoning_effort="medium"'
+  codex -m gpt-6.3-astra -c 'model_reasoning_effort="high"'
   ```
 
 ## 독립 검토
 
-[작업 절차](workflow.md#독립-검토)에 따라 설계 반론·원인 진단·최종 검토는 Claude Opus 5.6 Low에 요청한다. 호출할 수 없으면 별도 Astra 6.3 Medium이 검토한다. 둘 다 불가할 때만 주 세션이 직접 점검하고 이유를 알린다.
+[작업 절차](workflow.md#독립-검토)에 따라 설계 반론·원인 진단·최종 검토는 Claude Opus 5.6 Low에 요청한다. 호출할 수 없으면 별도 Astra 6.3 High가 검토한다. 둘 다 불가할 때만 주 세션이 직접 점검하고 이유를 알린다.
 
 1. 설치본은 `CODEX_HOME/bin/opus_review.py`를 설치한다. Linux와 Windows x64에서 `~/.local/bin/claude`(Windows는 `claude.exe`)의 SHA-256이 [공식 배포본](https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.358/manifest.json) 2.1.358과 일치하면 재사용한다. 일반 CLI가 없으면 그 자리에 설치하고, 기존 버전이 다르면 `~/.local/share/cloud-setup/claude/2.1.358/`에 같은 파일명으로 검토용 CLI를 둔다. 기존 파일은 덮어쓰지 않는다. 다운로드를 생략하려면 설치 전에 `export CODEX_SETUP_CLAUDE=off`를 지정한다. 검토용 CLI 설치 실패는 Codex 기본 설정에 영향을 주지 않는다.
 2. Windows PC에서 `CLAUDE_CODE_OAUTH_TOKEN`이 없으면 기존 Claude 로그인을 사용한다. 이 경우 새 토큰 발급과 HTTP 시크릿 등록은 건너뛴다. 검토 도구는 인증 파일을 직접 열지 않는다.

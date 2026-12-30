@@ -89,15 +89,27 @@ while [ $# -gt 0 ]; do [ "$1" = -o ] && echo reply > "$2"; shift; done
             (home / "signed_in").touch()
             self.assertNotIn("SIGN-IN", run("session_start.sh").stdout)
 
-            for mode, effort, sandbox, code in (("design", "medium", "read-only", 4), ("review", "medium", "read-only", 4), ("diagnose", "medium", "read-only", 4),
-                                                ("test", "low", "workspace-write", 0), ("read", "low", "read-only", 4), ("verify", "low", "workspace-write", 4), ("build", "low", "workspace-write", 0)):
+            for mode, effort, sandbox, code in (("design", "high", "read-only", 4), ("review", "high", "read-only", 4), ("diagnose", "high", "read-only", 4),
+                                                ("test", "low", "workspace-write", 0), ("read", "low", "read-only", 4), ("verify", "low", "workspace-write", 4), ("build", "high", "workspace-write", 0)):
                 with self.subTest(mode):
                     self.assertEqual(astra(mode), code)      # the stand-in always writes a file: only build and test may
                     args = (home / "args").read_text()
                     self.assertIn(f"model_reasoning_effort={effort} ", args)
                     self.assertIn(f"-s {sandbox} ", args)
-            self.assertEqual(astra("review", "--effort", "high"), 2)
+            self.assertEqual(astra("review", "--effort", "medium"), 2)
             self.assertIn("--no-subagents", (home / "args").read_text())
+            self.assertIn("-m gpt-6.3-astra ", (home / "args").read_text())
+            self.assertEqual(astra("read", "--model", "luna"), 4)
+            self.assertIn("-m gpt-6-luna -c model_reasoning_effort=low ", (home / "args").read_text())
+            (home / "args").unlink()
+            for extra in (("review", "--model", "luna"), ("read", "--model", "luna", "--effort", "high"), ("read", "--model", "opus")):
+                self.assertEqual(astra(*extra), 2)
+            self.assertFalse((home / "args").exists())       # refused before any call
+            script = fake.read_text()
+            fake.write_text(script.replace('>> "$HOME/work/f"', '> "$HOME/work/.pytest_cache/f"'))
+            (home / "work/.pytest_cache").mkdir()
+            self.assertEqual(astra("verify"), 0)             # a test cache is not a changed file
+            fake.write_text(script)
             fake.write_text(fake.read_text().replace("echo --no-subagents", "echo legacy"))
             self.assertEqual(astra("review"), 4)
             self.assertIn("--disable multi_agent --disable multi_agent_v2", (home / "args").read_text())
@@ -107,7 +119,7 @@ while [ $# -gt 0 ]; do [ "$1" = -o ] && echo reply > "$2"; shift; done
             self.assertEqual((custom / "auth.json").read_text(), "saved sign-in")
             self.assertFalse(auth.exists())
             models = home / ".claude/MODELS.md"
-            models.write_text(models.read_text().replace("astra_medium: design ", "astra_medium: ").replace("astra_low: test ", "astra_low: design "))
+            models.write_text(models.read_text().replace("astra_high: design ", "astra_high: ").replace("astra_low: test ", "astra_low: design "))
             astra("design")                                  # MODELS.md, not the script, sets the effort
             self.assertIn("model_reasoning_effort=low ", (home / "args").read_text())
             self.assertEqual(astra("test"), 2)               # and a mode it does not name does not run
