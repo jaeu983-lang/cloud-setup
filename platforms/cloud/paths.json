@@ -6,7 +6,5 @@
   "pdf_check": "PDF 검증은 PC에서 수행한다.",
   "pdf_update": "PDF 재생성은 PC에 남긴다.",
   "atlas_decisions": "../atlas_improvement/REDESIGN_PLAN.md",
-  "opus_command": "python3 -I \"${CODEX_HOME:-$HOME/.codex}/bin/opus_review.py\"",
-  "error_log": "/tmp/tmp.*/err",
-  "kill_tree": "pkill -TERM -P"
+  "opus_command": "python3 -I \"${CODEX_HOME:-$HOME/.codex}/bin/opus_review.py\""
 }

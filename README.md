@@ -10,7 +10,6 @@
 | 중요한 판단 | Opus 5.6 Low | Astra 6.3 Medium |
 | 설계 반론·원인 진단·최종 검토 | Astra 6.3 Medium | Opus 5.6 Low |
 | 첫 검토자 호출 실패 | 별도 Opus 5.6 Low | 별도 Astra 6.3 Medium |
-| DeepSeek | 명시한 경우만 | 명시한 경우만 |
 
 인증 실패(401), 시간 초과, 빈 응답도 호출 실패다. 주 세션이 새 검토자를 호출하며 검토자는 다시 위임하지 않는다. 둘 다 실패했을 때만 주 세션이 직접 점검하고 독립 검토를 못 한 이유를 밝힌다. 이 동작은 에이전트 지침과 호출 도구를 함께 사용한다. CLI 단독 호출이 실패하면 오류 상태로 종료한다.
 
@@ -82,7 +81,7 @@ python3 -I "${CODEX_HOME:-$HOME/.codex}/bin/doctor.py"
 
 환경 변경을 저장하고 새 세션에서 모델과 지침을 확인한다. 관리형 대화는 화면에서 지정한 모델이 우선할 수 있다.
 
-- Claude Code는 `~/.claude`에 지침과 설정, 읽기 전용 검토자 `opus-reviewer`, 작업자 `worker`, 시작 훅을 설치한다. 클라우드에서는 기존 Kairos 시작 훅을 유지하고, 없는 Codex·OpenCode CLI와 ponytail 플러그인 설치를 시도한다. 설치 결과는 실행 출력에 나온다. 시작 훅은 플랫폼이 제공하는 `session-start-hook` 스킬이 있으면 견본의 비동기 설정과 `IMPORTANT` 표시만 지운다.
+- Claude Code는 `~/.claude`에 지침과 설정, 읽기 전용 검토자 `opus-reviewer`, 작업자 `worker`, 시작 훅을 설치한다. 클라우드에서는 기존 Kairos 시작 훅을 유지하고, 없는 Codex CLI와 ponytail 플러그인 설치를 시도한다. 설치 결과는 실행 출력에 나온다. 시작 훅은 플랫폼이 제공하는 `session-start-hook` 스킬이 있으면 견본의 비동기 설정과 `IMPORTANT` 표시만 지운다.
 - Claude Code는 시작 훅에서 로그인 주소나 코드를 출력하지 않는다. Astra를 호출할 때 Codex CLI 로그인을 확인한다. 본인만 보는 터미널에서 `codex login --device-auth`로 승인할 수 있다. 재사용 중인 분할 로그인 변수 `CODEX_AUTH_1`부터 `CODEX_AUTH_3`까지는 Claude 클라우드에서만 복원한다. 기존 인증 파일은 덮어쓰지 않는다. 이 변수들은 계정 접근 권한을 가지므로 명령에 노출될 수 있는 공유 환경에 넣지 않는다.
 - 로그인 상태가 정상이어도 모델 요청이 401이면 실제 접근이 확인되지 않은 상태다. 이때 독립 검토는 새 Opus 검토자에게 넘어간다. 로그인 코드나 토큰을 대화에 붙이지 않는다.
 - Codex는 [설정 및 Opus 연결 안내](codex/README.md)를 따른다. [휴대폰 토큰 발급 화면](codex/mobile/README.md)은 별도로 실행한다.
@@ -135,7 +134,7 @@ py -3 -X utf8 -I "$cx/bin/doctor.py"
 | 폴더 | 담당 |
 |---|---|
 | [common/](common) | 모델 ID, 공통 결정·작업·검토·보고·문서 규칙, 스킬 정책과 버전 |
-| [claude/](claude) | Claude Code 진입 규칙, 역할, Astra·DeepSeek 호출 |
+| [claude/](claude) | Claude Code 진입 규칙, 역할, Astra 호출 |
 | [codex/](codex) | Codex 진입 규칙, 역할, Opus 검토 도구, 모바일 화면 |
 | [platforms/](platforms) | Windows·클라우드 경로, 훅과 도구. Windows의 이전 개인 설정은 참고용으로 보관 |
 | [plugins/](plugins) | 고정 도구 버전과 ponytail·Matt Pocock 스킬 목록 |

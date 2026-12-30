@@ -59,13 +59,13 @@ class Windows(unittest.TestCase):
 
     def test_missing_command(self):
         with patch.dict(os.environ, PATH=str(self.home)):
-            self.assertEqual(doctor.cli("opencode"), "missing")
+            self.assertEqual(doctor.cli("claude"), "missing")
 
     @unittest.skipUnless(sys.platform == "win32", "Windows command shim")
     def test_cmd_version(self):
-        (self.home / "opencode.cmd").write_bytes(b"@echo opencode v2.4.3\r\n")
+        (self.home / "claude.cmd").write_bytes(b"@echo claude v2.4.3\r\n")
         with patch.dict(os.environ, PATH=str(self.home), PATHEXT=".EXE;.CMD"):
-            self.assertEqual(doctor.cli("opencode"), "2.4.3")
+            self.assertEqual(doctor.cli("claude"), "2.4.3")
 
     def test_review_profiles(self):
         reply = json.dumps({"is_error": False, "subtype": "success", "result": "ok",

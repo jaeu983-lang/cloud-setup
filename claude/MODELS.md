@@ -39,7 +39,3 @@ pstack slugs (`claude-opus-5-5-...`) are not accepted by `Agent`; read each line
 
 ## The user names a model
 A model the user names for a task ("Opus가 검증", "Fable이 검토") is used for that task; only the model changes. Changing a default: the user says so, main edits the corresponding source in cloud-setup and records it with the date in DECISIONS.md of the `cloud-setup` repository.
-
-## DeepSeek
-ds_model: opencode-go/deepseek-v4.1-flash
-Not a default role. It runs only where the user or a project's own file explicitly names DeepSeek or `ds.sh`; dispatch rules: `~/.claude/deepseek.md`. If it is unavailable or fails twice, `worker` takes the job.

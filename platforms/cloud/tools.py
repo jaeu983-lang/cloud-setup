@@ -101,7 +101,6 @@ def defaults():
 def main():
     errors = []
     checks = {"codex": lambda: cli("codex", "@openai/codex", doctor["CODEX"]),
-              "opencode": lambda: cli("opencode", "@opencode/cli", doctor["OPENCODE"]),
               "ponytail": ponytail}
     for name, check in checks.items():
         try:

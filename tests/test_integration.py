@@ -43,7 +43,7 @@ class Shared(unittest.TestCase):
             files = generate.files(agent, target)
             entry = files["AGENTS.md" if agent == "codex" else "CLAUDE.md"]
             for phrase in ("사소함", "복잡함", "WORKFLOW.md", "REPORTING.md", "재위임", "검토 시점",
-                           "미등록 pstack·Pocock", "Y:", "비밀", "401", "DeepSeek", "독립 검토"):
+                           "미등록 pstack·Pocock", "Y:", "비밀", "401", "독립 검토"):
                 self.assertIn(phrase, entry)
             for phrase in ("@~/.claude/", "## Ideas and forks", "FIRST tool call", "## Reporting"):
                 self.assertNotIn(phrase, entry)
@@ -150,7 +150,7 @@ class Shared(unittest.TestCase):
 
     def test_optional_and_required_tools(self):
         self.env["PATH"] = str(self.home) + os.pathsep + self.env["PATH"]
-        for name in ("claude", "codex", "opencode", "npm"):
+        for name in ("claude", "codex", "npm"):
             path = self.home / name
             path.write_text("#!/bin/sh\nexit 1\n")
             path.chmod(0o700)

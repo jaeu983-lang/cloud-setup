@@ -49,15 +49,6 @@ printf '%s\n' '빈 목록에서 합계를 원소 수로 나눌 때 발생할 문
 
 검토 도구는 승인된 자료만 표준 입력으로 받아 임시 폴더에서 도구 없이 실행한다. 인증 누락, 401, 바이너리 불일치, 시간 초과, 응답 모델이나 사용량 확인 실패 시 오류로 종료한다. 버전을 바꿀 때는 배포 주소와 체크섬을 함께 검증한다.
 
-## OpenCode Go 선택 설정
-
-OpenCode를 사용하는 환경에서는 `OPENCODE_API_KEY`를 별도 HTTP 시크릿으로 등록하고 허용 도메인을 `opencode.ai`로 지정한다. 키를 등록해도 기본 모델과 검토 순서는 바뀌지 않는다. CLI가 없으면 Node.js와 npm이 있는 환경에서 다음 명령으로 설치할 수 있다.
-
-```bash
-npm install --global --prefix "$HOME/.local" --no-fund --no-audit @opencode/cli@2.6.7
-"$HOME/.local/bin/opencode" --version
-```
-
 ## 설치되는 것
 
 클라우드 환경은 Bash, Windows PC는 PowerShell에서 [해당 설치본](../README.md#설치본)을 실행한다. Python 3.11 이상을 권장한다. 외부 스킬에는 Git과 github.com 접속도 필요하다.

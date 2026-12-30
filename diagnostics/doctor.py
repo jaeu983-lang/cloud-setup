@@ -12,7 +12,6 @@ import tempfile
 AGENT = "{{agent}}"
 TARGET = "{{target}}"
 CODEX = "{{codex_version}}"
-OPENCODE = "{{opencode_version}}"
 PONYTAIL = "{{ponytail}}"
 VERSION = "{{ponytail_version}}"
 PLUGIN = "ponytail@ponytail"
@@ -135,7 +134,7 @@ def report():
         required += ["bin/opus_review.py", prefix + "astra/agents/openai.yaml"]
     else:
         required += ["agents/opus-reviewer.md", "bin/astra.sh", "MODELS.md", "agents/worker.md",
-                     "briefs.md", "bin/ds.sh", "deepseek.md"]
+                     "briefs.md"]
         if TARGET == "cloud":
             required += ["bin/session_start.sh", "bin/codex_check.sh", "bin/codex_login.sh",
                          "bin/tools.sh", "bin/tools.py"]
@@ -172,7 +171,6 @@ def report():
     else:
         print("ponytail:", plugin(), "expected", VERSION)
         print("Codex CLI:", cli("codex"), "target", CODEX, "fallback=Opus Low")
-        print("OpenCode CLI:", cli("opencode"), "target", OPENCODE)
     print("Model access: untested (local checks only)")
     return 0 if ok else 1
 

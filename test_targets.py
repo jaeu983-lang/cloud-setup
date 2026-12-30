@@ -62,7 +62,6 @@ class Targets(unittest.TestCase):
         self.assertIn("opus-reviewer", (claude / "skills/astra/SKILL.md").read_text())
         rules = (self.home / "custom/AGENTS.md").read_text(encoding="utf-8")
         self.assertIn("별도 GPT-6.3 Astra(gpt-6.3-astra, medium)", rules)
-        self.assertIn("DeepSeek", rules)
         self.assertNotIn("opus-reviewer", rules)
         self.assertNotIn("astra.sh", (self.home / ".agents/skills/astra/SKILL.md").read_text(encoding="utf-8"))
         self.assertFalse((self.home / "custom/auth.json").exists())

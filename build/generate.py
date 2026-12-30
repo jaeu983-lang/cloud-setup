@@ -74,7 +74,7 @@ def files(agent, platform):
         values["platform"] = render(folder + ("/CLOUD.md" if cloud else "/WINDOWS.md")).rstrip()
         data["settings.json"] = settings(values, cloud)
         for name in ("CLAUDE.md", "MODELS.md", "briefs.md", "agents/worker.md", "agents/opus-reviewer.md",
-                     "deepseek.md", "bin/astra.sh", "bin/ds.sh", "skills/astra/SKILL.md"):
+                     "bin/astra.sh", "skills/astra/SKILL.md"):
             data[name] = render("claude/" + name)
         data["bin/session_start.sh"] = render(folder + "/bin/session_start.sh")
         if cloud:

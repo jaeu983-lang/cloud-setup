@@ -6,7 +6,6 @@ Only the cloud copy of this file has this section; where it differs from the tex
 - Only on the PC: Outlook, Bloomberg, LSEG, the `Y:` drive, the D drive, the Atlas plugin, agentmemory, TokenEconomizer. When a task needs one, do the rest and say what is left for the PC.
 - Use ponytail once when active. Follow the shared coding rules if absent. Optional plugins stay optional.
 - Astra restores a saved login only on demand. If the CLI is missing or refuses access, use the independent Opus fallback. A device login is a user action in a private terminal.
-- DeepSeek: when it may run is still MODELS.md DeepSeek. `ds.sh` works here if the environment has the OpenCode key as a network secret. On `REFUSED` or `UNREACHABLE` say once what the user has to set (the line names it) and use the fallback.
 
 ### 작업 분류와 스킬 자동 선택
 새 요청마다 먼저 분류한다. 오타 수정과 한 곳만 보면 되는 질문은 바로 처리한다. 그 밖에는 코드가 작거나 답이 바로 보여도 아래 표에서 주된 목적을 골라 그 절차를 따른다. 표는 절차만 정한다. 독립 검토 시점과 표에 없는 일은 원래의 '작업 크기'로 판정한다.
