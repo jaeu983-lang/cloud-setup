@@ -29,14 +29,15 @@ astra_low: test read verify
 - `astra.sh` reads these four lines and refuses any effort but low and high. A `review` of what Astra built or wrote is a fresh call. The Codex plugin's `/codex:rescue` command and `codex-rescue` agent can write and pin no model, so they run only when the user calls them.
 
 ## When Claude usage runs short
-Applies when a Claude call is refused for a usage limit, the user says usage is short, or main runs on another model because of the limit. It ends when the limit resets. Say once which model stands in.
+Applies when a Claude call is refused for a usage limit, the user says usage is short, or main runs on another model because of the limit. It ends when the limit resets. Say once which model stands in. It also covers a Claude model the user named for the task, unless the user said to wait for it.
 
 | Short | Stand-in | How |
 |---|---|---|
 | Opus | Astra high, the closest to Opus low | skill `astra` in the mode that fits; `--effort high` for `read`, `verify` and `test`. The remaining main session still integrates and decides |
-| Sonnet | Astra low | skill `astra`, usual effort of the mode |
+| Sonnet | Astra low | skill `astra` in the mode that fits, always with `--effort low` |
 | Haiku | Luna low | skill `astra`: `read --model luna`, for simple lookup and extraction only |
 
+- These rows replace the `worker` and `opus-reviewer` fallbacks while Opus is short. If the stand-in fails too, or the piece needs the network or Claude's tools, main does it directly; an independent review that nobody could give is reported as missing.
 - What Astra built is reviewed by a fresh Astra call when Opus cannot review; say that the same model reviewed it.
 - A limit shared by every Claude model stops the main session itself, so nothing here can run. The user continues in Codex, where Astra is the main model.
 
@@ -46,7 +47,7 @@ pstack slugs (`claude-opus-5-5-...`) are not accepted by `Agent`; read each line
 | Line | Read as |
 |---|---|
 | `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose` | main; a split-off lane as in the table above |
-| `swarm workers`, `investigation`, verification | Astra low; never verified by the call or worker that produced it |
+| `swarm workers`, `investigation`, verification | Astra at the effort Who does what gives for that work; never verified by the call or worker that produced it |
 | `interrogate reviewers`, `arena runners` | opus low and Astra high (it answers in its reply; main runs its repros and applies its patch) |
 | `arena cross-judge pool` | Astra high in a fresh call, candidates labelled without model names; main picks |
 | Pocock skills | the line of the playbook they run in; conversational ones run in main |

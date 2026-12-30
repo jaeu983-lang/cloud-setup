@@ -105,6 +105,9 @@ while [ $# -gt 0 ]; do [ "$1" = -o ] && echo reply > "$2"; shift; done
             for extra in (("review", "--model", "luna"), ("read", "--model", "luna", "--effort", "high"), ("read", "--model", "opus")):
                 self.assertEqual(astra(*extra), 2)
             self.assertFalse((home / "args").exists())       # refused before any call
+            for mode, effort in (("read", "high"), ("verify", "high"), ("test", "high"), ("build", "low")):
+                astra(mode, "--effort", effort)              # a stand-in for a short Claude model sets its own effort
+                self.assertIn(f"model_reasoning_effort={effort} ", (home / "args").read_text())
             script = fake.read_text()
             fake.write_text(script.replace('>> "$HOME/work/f"', '> "$HOME/work/.pytest_cache/f"'))
             (home / "work/.pytest_cache").mkdir()
