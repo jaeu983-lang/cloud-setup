@@ -99,7 +99,7 @@ need_login
 
 if [ "$cmd" = write ]; then
   if gd=$(git -C "$dir" rev-parse --absolute-git-dir 2>/dev/null); then
-    [ "$gd" != "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)" ] || die 2 "REFUSED: --dir is the primary worktree of a git repo; write mode needs a separate worktree or branch (git worktree add)."
+    [ "$gd" != "$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir)" ] || die 2 "REFUSED. Write mode requires a linked worktree (git worktree add). Switching branches in the primary worktree still fails."
   else echo "WARN: --dir is not a git repo; write mode runs with --auto and no rollback." >&2; fi
 fi
 

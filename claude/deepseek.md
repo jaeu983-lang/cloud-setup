@@ -9,7 +9,7 @@ Read only when a job uses DeepSeek (when that is: MODELS.md DeepSeek).
 - DeepSeek reads neither CLAUDE.md nor worker.md: use the external-harness template in `briefs.md`.
 - Level: split pieces and mechanical work = low; any other work = high; max only for the retry below.
 - Size: at most 25 items when each needs web reading plus tool checks; at most 8 DeepSeek runs at once.
-- Place: a read run's `--dir` is never a folder another run writes. Write mode refuses a repo's primary worktree (separate worktree or branch required) and only warns when `--dir` is not a git repo.
+- Place: a read run's `--dir` is never a folder another run writes. For writes in a Git repository, use a linked worktree (`git worktree add`). Switching branches in the primary worktree still fails. Outside a Git repository the command only warns.
 - Key: on the PC the user sets it as a user environment variable (`OPENCODE_API_KEY`); in the cloud it is a network secret (CLAUDE.md In the cloud). Never ask for or write its value.
 
 ## During a run

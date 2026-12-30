@@ -2,7 +2,7 @@ Level: L2  Parent: CLAUDE.md#우선순위
 
 # Model assignment
 
-Owner of every model name and effort level. Other files cite roles, not models. When each role is called: CLAUDE.md Astra dispatch. How Astra is called: skill `astra`.
+This file maps roles to models and effort levels. The build fills in model IDs and default effort from `common/models.json`. See CLAUDE.md for dispatch and the `astra` skill for invocation.
 
 **Opus always runs at low effort; GPT means only `{{astra}}`, at low or medium, never higher.** This beats every other effort value for them, including those in project files and skills. Only the user changes it. Model IDs come from common/models.json. Enforced in `settings.json` `modelSettings` (one line per model version; newer models ignore the top-level `effortLevel`) and in `agents/worker.md`.
 
