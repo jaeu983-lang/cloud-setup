@@ -67,7 +67,7 @@ Claude Code
 ```bash
 set -eo pipefail
 f=$(mktemp)
-curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o "$f" https://raw.githubusercontent.com/jaeu983-lang/cloud-setup/main/setup.sh
+curl -fsSL --retry 5 --retry-all-errors --retry-max-time 60 --max-time 30 -o "$f" https://raw.githubusercontent.com/jaeu983-lang/cloud-setup/main/setup.sh
 bash "$f"
 python3 -I "$HOME/.claude/bin/doctor.py"
 ```
@@ -77,7 +77,7 @@ Codex
 ```bash
 set -eo pipefail
 f=$(mktemp)
-curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o "$f" https://raw.githubusercontent.com/jaeu983-lang/cloud-setup/main/codex/setup.sh
+curl -fsSL --retry 5 --retry-all-errors --retry-max-time 60 --max-time 30 -o "$f" https://raw.githubusercontent.com/jaeu983-lang/cloud-setup/main/codex/setup.sh
 bash "$f"
 python3 -I "${CODEX_HOME:-$HOME/.codex}/bin/doctor.py"
 ```

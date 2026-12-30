@@ -116,24 +116,29 @@ class Targets(unittest.TestCase):
             install.apply({"config.toml": header}, self.home, self.home, {}, "cloud")
 
     def test_skill_download_retries(self):
-        empty = io.BytesIO()
-        tarfile.open(fileobj=empty, mode="w").close()
-        for failures, ok in ((2, True), (3, False)):
+        name, body = "skills/how/reference.md", b"text"
+        archive = io.BytesIO()
+        with tarfile.open(fileobj=archive, mode="w") as tree:
+            item = tarfile.TarInfo(name)
+            item.size = len(body)
+            tree.addfile(item, io.BytesIO(body))
+        failed, late = subprocess.CalledProcessError(128, "git"), subprocess.TimeoutExpired("git", 60)
+        for failures, error, tries in ((2, failed, 3), (3, failed, 3), (1, late, 1)):
             fetches = []
 
             def run(args, **_):
                 if "fetch" in args:
                     fetches.append(args)
                     if len(fetches) <= failures:
-                        raise subprocess.CalledProcessError(128, args)
-                return subprocess.CompletedProcess(args, 0, empty.getvalue())
-            with self.subTest(failures=failures), mock.patch.object(install.subprocess, "run", run), mock.patch("time.sleep"):
-                if ok:
-                    self.assertEqual(install.skill_files("backnotprop/pstack", "pin", {}, {}), {})
+                        raise error
+                return subprocess.CompletedProcess(args, 0, archive.getvalue())
+            with self.subTest(failures=failures, error=error), mock.patch.object(install.subprocess, "run", run), mock.patch("time.sleep"):
+                if failures < tries:
+                    self.assertEqual(install.skill_files("backnotprop/pstack", "pin", {}, {}), {".agents/" + name: body})
                 else:
-                    with self.assertRaises(subprocess.CalledProcessError):
+                    with self.assertRaises(type(error)):
                         install.skill_files("backnotprop/pstack", "pin", {}, {})
-                self.assertEqual(len(fetches), 3)
+                self.assertEqual(len(fetches), tries)
 
     def test_rollback(self):
         path = self.home / "first"
