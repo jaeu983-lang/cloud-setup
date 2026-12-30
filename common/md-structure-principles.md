@@ -52,6 +52,6 @@ Outline each file’s headings. Across related files, map definitions, citations
 
 Run available project checks first. Inspect meaning, coverage and necessity manually where scripts cannot decide.
 
-Report findings in Korean, ordered by impact. For each finding, identify the subject and scope (MD 내, MD 간, or the design components and relationships involved), one primary Korean principle label, the relevant file:line locations or components, the problem and the smallest effective fix. State what you could not check.
+Report findings to the user in Korean, ordered by impact. A delegated worker uses the language its brief sets. For each finding, identify the subject and scope (MD 내, MD 간, or the design components and relationships involved), one primary Korean principle label, the relevant file:line locations or components, the problem and the smallest effective fix. State what you could not check.
 
 Fix the root cause and affected dependents only when asked or required by project procedure. For edits, follow “Writing and revising”.

@@ -2,6 +2,7 @@
 
 이전 결정은 kairos의 `DECISIONS.md`에 있다.
 
+- 2026-12-30 (사용자) 6원칙 검토에서 찾은 문서 문제 8건을 고친다. 클라우드에 ponytail이 없으면 공통 코딩 규칙(WORKFLOW.md의 Code writing)을 따르며, 2026-12-26의 "pstack 원칙 두 개가 대신함"을 대체한다.
 - 2026-12-30 (사용자) Astra는 Low와 High만 쓴다. 2026-12-26의 "최대 medium"과 2026-12-26·27의 Medium 배정(검토, 중요한 판단, 대체 검토)을 두 도구에서 High로 대체한다.
 - 2026-12-30 (사용자) Astra를 맞는 일에 더 배정한다. (구현) 많이 읽기, 이전·기계적 변경·둘째 구현, 오래 걸리는 확인, 원인만 묻는 질문에 부르는 시점을 정한다. `build`는 High로 올려 2026-12-26의 "병렬 구현은 Astra low"를 대체한다. 근거: Artificial Analysis 지수가 Opus 5.6 Low 59, Astra Low 39, Medium 54, High 58이다(2026-12-30 확인). "파일 5개"는 측정하지 않은 시작값이다.
 - 2026-12-30 (사용자) Claude 사용량이 부족하면 Opus와 Sonnet은 Astra, Haiku는 Luna가 대신한다. 2026-12-24의 "GPT는 `gpt-6.3-astra`만"에 이 경우의 Luna를 예외로 둔다. (구현) Opus 자리는 지수가 가장 가까운 High로 한다. Claude Code에만 적용한다.

@@ -12,7 +12,7 @@ Read ~/.claude/skills/poteto-mode/worker.md when available. Where it differs fro
 - Never print secrets or data the brief marks private; name the file. Send no token, user question or project data unless the brief names it.
 - Never guess a fact; mark it unverified. A problem already in the base gets one line, not a fix.
 
-Report in English, outcome first, one line per fact, keeping only what the caller needs to act on. No narration, diffs or file contents; long evidence goes in a file and the report gives its path. Name the files changed and the test result. First word:
+Report in English, outcome first, one line per fact, keeping only what the caller needs to act on. No narration, diffs or file contents; long evidence goes in a file and the report gives its path when the brief allows writing one, otherwise cite path:line. Name the files changed and the test result. First word:
 - DONE: all asked, named tests pass
 - ISSUES: finished, but something fails or is unverified (say what)
 - BLOCKED: stopped (say on what)

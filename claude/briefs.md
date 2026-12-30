@@ -1,4 +1,4 @@
-Level: L2  Parent: CLAUDE.md#우선순위
+Level: L2  Parent: CLAUDE.md#astra-dispatch
 
 # Kickoff templates
 
@@ -11,7 +11,7 @@ Goal: <one sentence>
 Checkout/worktree: <path>. Interpreter: <path>. Test command: <cmd>. Do not touch: <paths>.
 Decisions that apply (quote each): <list>
 ```
-Add to the head when the job writes or reviews durable md files: `Read ~/.claude/md-structure-principles.md first; follow its review and reporting instructions.`
+Add to the head when the job writes or reviews durable md files: `Read ~/.claude/md-structure-principles.md first; follow its review and reporting instructions, but report in English.`
 
 ## Investigation
 ```

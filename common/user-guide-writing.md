@@ -67,7 +67,7 @@ Level: L2  Parent: {{entry}}#documents
 1. 글, 그림, 인쇄를 한 번에 점검한다. 걸린 줄은 알림이므로 읽고 판단한다. 금지어 파일이 없으면 `--words`를 뺀다.
 
    ```{{guide_shell}}
-   {{python}} -I ../guide_artifact_kit/check.py <문서.html> --words <금지어.tsv>{{pdf_flag}}
+   {{python}} -I {{guide_check}} <문서.html> --words <금지어.tsv>{{pdf_flag}}
    ```
 2. 설명서가 말하는 이름, 목록, 개수, 기본값, 명령을 코드와 대조하는 시험을 둔다. 코드가 바뀌어 설명서가 틀려지면 시험이 실패해야 한다. 본보기: Atlas `tests/test_guide.py`, 보고서작성 `tools/dev_guide_check.py`
 3. 시험이 못 보는 뜻은 사람이 읽는다. 처음 쓰는 사람의 자리에서 예시를 하나씩 그대로 해 보고, 적힌 결과가 나오는지 본다.

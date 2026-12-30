@@ -1,4 +1,4 @@
-Level: L2  Parent: CLAUDE.md#우선순위
+Level: L2  Parent: CLAUDE.md#astra-dispatch
 
 # Model assignment
 
