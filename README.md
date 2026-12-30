@@ -169,4 +169,4 @@ source /workspace/shared/shorts/bin/activate && hermes-check
 
 - **환경** 저장한 버전과 실행 중인 버전을 대조한다. HTTP 시크릿의 준비 상태·허용 도메인과 일반 변수 `CLOUDFLARE_ACCOUNT_ID`의 존재만 확인한다. 같은 이름을 두 방식으로 등록하지 않는다. 충돌은 별도 초안에서 해결한다.
 - **점검 범위** 프로젝트 환경에서 SQLite, gpgv와 `hermes-check`를 따로 준비한다. 점검 명령이 없으면 전역 설정을 다시 설치하기 전에 프로젝트의 설치 단계와 가상환경 경로를 확인한다. 설치된 점검기는 `hermes-ops/cloud/hermes/check.py`와 버전이 다를 수 있다. 점검 통과만으로 실제 연결이나 서버 버전을 판단하지 않는다.
-- **재개** 각 저장소의 최신 `main`을 기준으로 최초 접속과 키 복구는 `hermes-setup/README.md`, 장부와 서명은 `hermes-ops/cloud/hermes/README.md`를 확인한다. 키나 장부가 없으면 기존 환경부터 확인한다. 스냅샷에 넣거나 VPS를 재설치하지 않는다.
+- **재개** 프로젝트의 인수인계에 명시된 작업 브랜치와 원격 커밋을 먼저 대조한다. 최초 접속과 키 복구는 `hermes-setup/README.md`, 장부와 서명은 `hermes-ops/cloud/hermes/README.md`를 확인한다. 키나 장부가 없으면 기존 환경부터 확인한다. 스냅샷에 넣거나 VPS를 재설치하지 않는다.
