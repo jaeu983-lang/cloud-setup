@@ -44,7 +44,7 @@ class Targets(unittest.TestCase):
         settings = claude / "settings.json"
         hook = {"type": "command", "command": "echo user"}
         config = {"theme": "dark", "statusLine": hook, "model": "old",
-                  "hooks": {"SessionStart": [{"hooks": [hook]}]},
+                  "hooks": {"SessionStart": [{"hooks": [hook]}], "UserPromptSubmit": [{"hooks": [hook]}]},
                   "modelSettings": {"claude-opus-5-6": {"extra": 1}}}
         settings.write_text(json.dumps(config))
         for agent in ("claude", "codex"):
@@ -55,7 +55,10 @@ class Targets(unittest.TestCase):
         self.assertEqual(data["modelSettings"][data["model"]], {"effortLevel": "low", "extra": 1})
         self.assertEqual(data["theme"], "dark")
         self.assertEqual(data["statusLine"], hook)
-        self.assertEqual(len(data["hooks"]["SessionStart"]), 3 if platform == "cloud" else 2)
+        self.assertEqual(len(data["hooks"]["SessionStart"]), 4 if platform == "cloud" else 3)
+        self.assertEqual(len(data["hooks"]["UserPromptSubmit"]), 2)
+        for event in ("SessionStart", "UserPromptSubmit"):
+            self.assertIn({"hooks": [hook]}, data["hooks"][event])      # the user's own hook stays
         self.assertTrue((claude / "bin/session_start.sh").exists())
         self.assertEqual((claude / "ponytail-statusline.ps1").exists(), platform == "windows")
         self.assertIn("astra_high: design diagnose review build", (claude / "MODELS.md").read_text())
@@ -101,13 +104,41 @@ class Targets(unittest.TestCase):
                         self.assertIn("Sonnet이면 코덱스 주도로 시작한다", text)
                         self.assertIn("cause-finding `diagnose` follows 주도 모드",
                                       generate.files(agent, platform)["skills/astra/SKILL.md"])
-                        self.assertIn("또 실패하거나 Astra를 쓸 수 없으면 클로드 주도로 바꾼다", text)
+                        self.assertIn("또 실패하거나 Astra를 쓸 수 없으면 클로드 주도로 바꾼다고 위 형식으로", text)
                     else:
                         self.assertIn("Opus 상태와 관계없이 먼저 맡긴다", text)
                         self.assertIn("클로드 주도에서는 2를 먼저 하고, 실패했을 때만 1을 한다", text)
                     for cell, order in ((review[1], (first, second)), (review[2], (second, first))):
                         self.assertLess(cell.index(order[0]), cell.index("실패하면"))
                         self.assertGreater(cell.index(order[1]), cell.index("실패하면"))
+
+    def test_mode_hook(self):
+        self.run_bundle("claude", "cloud")
+        hooks = json.loads((self.home / ".claude/settings.json").read_text())["hooks"]
+        command = hooks["UserPromptSubmit"][0]["hooks"][0]["command"]
+        self.assertEqual(hooks["SessionStart"][-1], {"matcher": "resume|compact", "hooks": hooks["UserPromptSubmit"][0]["hooks"]})
+        log = self.home / "대화.jsonl"
+
+        def run(*entries, ascii=False):
+            log.write_text("broken 주도\n" + "".join(json.dumps(e, ensure_ascii=ascii) + "\n" for e in entries), encoding="utf-8")
+            data = json.dumps(dict(transcript_path=str(log), prompt="계속"), ensure_ascii=False).encode()
+            p = subprocess.run(["bash", "-c", command], env=self.env, input=data, capture_output=True, timeout=10)
+            self.assertEqual((p.returncode, p.stderr), (0, b""))
+            return p.stdout.decode()
+
+        def say(text, **extra):
+            return dict(type="assistant", message=dict(content=[dict(type="text", text=text)]), **extra)
+        codex, claude = say("시작합니다.\n\n모드: 코덱스 주도\n"), say("**모드: 클로드 주도**")
+        user = dict(type="user", message=dict(content="모드: 클로드 주도"))
+        self.assertEqual(run(), "")
+        self.assertIn("코덱스 주도다", run(codex))
+        self.assertIn("코덱스 주도다", run(codex, ascii=True))
+        self.assertIn("클로드 주도다", run(codex, claude))
+        for other in (user, say("예: 모드: 클로드 주도라고 씁니다"), say("> 모드: 클로드 주도"), say("* 모드: 클로드 주도"), say("모드: 클로드 주도", isSidechain=True)):
+            self.assertIn("코덱스 주도다", run(codex, other))
+        for bad in (b"", b"{}", b'{"transcript_path": "/none"}'):
+            p = subprocess.run(["bash", "-c", command], env=self.env, input=bad, capture_output=True, timeout=10)
+            self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"", b""))
 
     def test_upgrade_and_conflict(self):
         files = {"one.md": b"v1\n", "two.md": b"original"}

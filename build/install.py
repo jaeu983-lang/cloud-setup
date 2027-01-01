@@ -210,11 +210,12 @@ def merge_config(name, old, wanted, previous):
         data[k] = settings[k]
     for model, values in settings["modelSettings"].items():
         data.setdefault("modelSettings", {}).setdefault(model, {}).update(values)
-    starts = data.setdefault("hooks", {}).setdefault("SessionStart", [])
-    for hook in settings["hooks"]["SessionStart"]:
-        cmd = hook["hooks"][0]["command"]
-        if not any(h.get("command") == cmd for group in starts for h in group.get("hooks", [])):
-            starts.append(hook)
+    for event, wanted_groups in settings["hooks"].items():
+        groups = data.setdefault("hooks", {}).setdefault(event, [])
+        for hook in wanted_groups:
+            cmd = hook["hooks"][0]["command"]
+            if not any(h.get("command") == cmd for group in groups for h in group.get("hooks", [])):
+                groups.append(hook)
     for k in ("autoCompactWindow", "statusLine"):
         if k in settings:
             data.setdefault(k, settings[k])

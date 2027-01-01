@@ -133,7 +133,7 @@ def report():
     if codex:
         required += ["bin/opus_review.py", prefix + "astra/agents/openai.yaml"]
     else:
-        required += ["agents/opus-reviewer.md", "bin/astra.sh", "MODELS.md", "agents/worker.md",
+        required += ["agents/opus-reviewer.md", "bin/astra.sh", "bin/mode.py", "MODELS.md", "agents/worker.md",
                      "briefs.md"]
         if TARGET == "cloud":
             required += ["bin/session_start.sh", "bin/codex_check.sh", "bin/codex_login.sh",
@@ -156,6 +156,11 @@ def report():
         hooks = [group for group in starts for hook in group.get("hooks", [])
                  if hook.get("command") == "bash ~/.claude/bin/session_start.sh" and hook.get("type") == "command"]
         ok &= len(hooks) == 1 and "startup" in (hooks[0].get("matcher") or "startup").split("|")
+        command = ("python3 -I" if TARGET == "cloud" else "py -3 -X utf8 -I") + " ~/.claude/bin/mode.py"
+        for event, needed in (("SessionStart", {"resume", "compact"}), ("UserPromptSubmit", set())):
+            ok &= any(hook.get("command") == command and hook.get("type") == "command"
+                      and (not group.get("matcher") or needed <= set(group["matcher"].split("|")))
+                      for group in cfg.get("hooks", {}).get(event, []) for hook in group.get("hooks", []))
         ok &= (cfg.get("model") == "{{opus}}" and cfg.get("effortLevel") == "{{opus_effort}}"
                and cfg.get("modelSettings", {}).get("{{opus}}", {}).get("effortLevel") == "{{opus_effort}}")
     plugins = cfg.get("plugins" if codex else "enabledPlugins", {})

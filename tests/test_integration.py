@@ -100,6 +100,15 @@ class Shared(unittest.TestCase):
             original = cfg.read_bytes()
             cfg.write_text(json.dumps(dict(json.loads(original), hooks={})))
             self.assertEqual(report(), 1)
+            for event in ("SessionStart", "UserPromptSubmit"):      # the mode hook alone is missing
+                data = json.loads(original)
+                data["hooks"][event] = [g for g in data["hooks"][event] if "mode.py" not in str(g)]
+                cfg.write_text(json.dumps(data))
+                self.assertEqual(report(), 1)
+            cfg.write_bytes(original)
+            cfg.write_text(original.decode().replace("resume|compact", "startup"))
+            self.assertNotEqual(cfg.read_bytes(), original)
+            self.assertEqual(report(), 1)
             cfg.write_bytes(original)
             (self.cl / "WORKFLOW.md").unlink()
             self.assertEqual(report(), 1)

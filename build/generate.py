@@ -37,6 +37,10 @@ def settings(values, cloud):
         preset = json.loads(read("platforms/windows/claude-settings.json"))
         result["env"] = {"CLAUDE_CODE_MAX_CONTEXT_TOKENS": preset["env"]["CLAUDE_CODE_MAX_CONTEXT_TOKENS"]}
         result["statusLine"] = dict(type="command", command='powershell -NoProfile -File "$HOME/.claude/ponytail-statusline.ps1"')
+    python = "python3 -I" if cloud else "py -3 -X utf8 -I"
+    mode = [dict(type="command", command=python + " ~/.claude/bin/mode.py", timeout=10)]
+    hooks.append({"matcher": "resume|compact", "hooks": mode})
+    result["hooks"]["UserPromptSubmit"] = [{"hooks": mode}]
     return json.dumps(result, indent=2) + "\n"
 
 
@@ -74,7 +78,7 @@ def files(agent, platform):
         values["platform"] = render(folder + ("/CLOUD.md" if cloud else "/WINDOWS.md")).rstrip()
         data["settings.json"] = settings(values, cloud)
         for name in ("CLAUDE.md", "MODELS.md", "briefs.md", "agents/worker.md", "agents/opus-reviewer.md",
-                     "bin/astra.sh", "skills/astra/SKILL.md"):
+                     "bin/astra.sh", "bin/mode.py", "skills/astra/SKILL.md"):
             data[name] = render("claude/" + name)
         data["bin/session_start.sh"] = render(folder + "/bin/session_start.sh")
         if cloud:
