@@ -15,18 +15,22 @@ Setup script 칸이 없거나 설치한 지침이 대화에 전달되지 않으�
 
 ## 모델과 강도
 
-기본은 Light(Low)다. 중요한 분석과 판단에만 High를 고르고, 끝나면 Light로 돌아간다.
+기본은 High다. 많이 읽기나 시험 실행만 하는 세션에서는 Light(Low)를 골라도 된다.
 
 - **관리형 대화**: 사용자가 모델 선택기에서 직접 고른다. 설치본이나 지침으로는 바뀌지 않는다.
-- **CLI**: 설치된 config.toml이 low로 시작한다. 진행 중에는 /model에서 고르고, 중요한 판단을 위한 세션은 사용자가 따로 연다. 주 세션은 중첩 `codex exec`를 실행하지 않는다.
+- **CLI**: 설치된 config.toml이 high로 시작한다. 진행 중에는 /model에서 고른다. 주 세션은 중첩 `codex exec`를 실행하지 않는다.
 
   ```bash
-  codex -m gpt-6.3-astra -c 'model_reasoning_effort="high"'
+  codex -m gpt-6.3-astra -c 'model_reasoning_effort="low"'
   ```
+
+### 주도 모드
+
+대화에 "클로드 주도"라고 쓰면 그 세션에서 Opus가 설계와 판단을 글로 내리고, Astra가 구현하며, 별도 Astra가 검토한다. "코덱스 주도"라고 쓰면 기본 방식으로 돌아온다. 역할은 [작업 절차](workflow.md#주도-모드)에 있다.
 
 ## 독립 검토
 
-[작업 절차](workflow.md#독립-검토)에 따라 설계 반론·원인 진단·최종 검토는 Claude Opus 5.6 Low에 요청한다. 호출할 수 없으면 별도 Astra 6.3 High가 검토한다. 둘 다 불가할 때만 주 세션이 직접 점검하고 이유를 알린다.
+[작업 절차](workflow.md#독립-검토)에 따라 기본인 코덱스 주도에서는 설계 반론·원인 진단·최종 검토는 Claude Opus 5.6 Low에 요청한다. 호출할 수 없으면 별도 Astra 6.3 High가 검토한다. 둘 다 불가할 때만 주 세션이 직접 점검하고 이유를 알린다.
 
 1. 설치본은 `CODEX_HOME/bin/opus_review.py`를 설치한다. Linux와 Windows x64에서 `~/.local/bin/claude`(Windows는 `claude.exe`)의 SHA-256이 [공식 배포본](https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/2.1.358/manifest.json) 2.1.358과 일치하면 재사용한다. 일반 CLI가 없으면 그 자리에 설치하고, 기존 버전이 다르면 `~/.local/share/cloud-setup/claude/2.1.358/`에 같은 파일명으로 검토용 CLI를 둔다. 기존 파일은 덮어쓰지 않는다. 다운로드를 생략하려면 설치 전에 `export CODEX_SETUP_CLAUDE=off`를 지정한다. 검토용 CLI 설치 실패는 Codex 기본 설정에 영향을 주지 않는다.
 2. Windows PC에서 `CLAUDE_CODE_OAUTH_TOKEN`이 없으면 기존 Claude 로그인을 사용한다. 이 경우 새 토큰 발급과 HTTP 시크릿 등록은 건너뛴다. 검토 도구는 인증 파일을 직접 열지 않는다.

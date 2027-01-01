@@ -59,7 +59,7 @@ class Setup(unittest.TestCase):
         self.assert_installed(self.home / ".codex")
         self.assertIn("신규 0개", self.run_setup())
         self.assertEqual((self.home / ".codex/config.toml").read_text(),
-                         'model = "gpt-6.3-astra"\nmodel_reasoning_effort = "low"\n')
+                         'model = "gpt-6.3-astra"\nmodel_reasoning_effort = "high"\n')
         self.assertFalse((self.home / ".claude").exists())
 
     def test_review_policy(self):
@@ -98,6 +98,11 @@ class Setup(unittest.TestCase):
             self.assertFalse(proc.stdout)
             self.assertIn("별도 Astra", proc.stderr)
             self.assertNotIn("dummy-value", proc.stderr)
+        for extra, text in ((["--lead"], "코덱스 주도로"), (["--other"], "표준 입력으로만")):
+            proc = subprocess.run([sys.executable, "-I", helper, *extra], input="example",
+                                  env=self.env, text=True, capture_output=True)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn(text, proc.stderr)
 
     def test_opus_install_and_check(self):
         cli = self.home / ".local/bin/claude"
@@ -150,6 +155,13 @@ class Setup(unittest.TestCase):
             for flag, val in (("--tools", ""), ("--model", model), ("--effort", "low"),
                               ("--disallowedTools", "mcp__*")):
                 self.assertEqual(args[0][args[0].index(flag) + 1], val)
+            prompt = args[0].index("--system-prompt") + 1
+            self.assertEqual(args[0][prompt], module["REVIEW"])
+            self.assertIsNone(review("example", module["LEAD"]))
+            lead = run.call_args[0][0]
+            self.assertEqual(lead[prompt], module["LEAD"])
+            self.assertEqual(lead[1:prompt], args[0][1:prompt])     # same isolation, only the prompt differs
+            output.reset_mock()
             for change in (dict(is_error=True), dict(modelUsage={"other": {}}), dict(modelUsage=None),
                            dict(modelUsage={model: {"outputTokens": True}}),
                            dict(modelUsage={model: {"outputTokens": 0}}),
@@ -167,7 +179,28 @@ class Setup(unittest.TestCase):
             run.return_value.returncode = 0
             run.return_value.stdout = json.dumps(dict(data, is_error=True, result="API Error: 401"))
             self.assertEqual(review("example"), "Claude 인증 실패(401)")
-            output.assert_called_once()
+            output.assert_not_called()
+
+    def test_lead_flag(self):
+        path = HERE / "opus_review.py"
+        module = runpy.run_path(str(path))
+        cli = self.home / ".local/bin" / module["CLI"].name
+        cli.parent.mkdir(parents=True)
+        cli.touch(0o700)
+        model = module["MODEL"]
+        data = json.dumps(dict(is_error=False, subtype="success", result="decided",
+                               modelUsage={model: {"outputTokens": 5}}))
+        for extra, system in (([], "REVIEW"), (["--lead"], "LEAD")):
+            with mock.patch.dict(os.environ, self.env, CLAUDE_CODE_OAUTH_TOKEN="dummy-value"), \
+                    mock.patch("hashlib.sha256") as digest, mock.patch("builtins.print"), \
+                    mock.patch.object(sys, "argv", [str(path), *extra]), \
+                    mock.patch.object(sys, "stdin", io.TextIOWrapper(io.BytesIO(b"example"))), \
+                    mock.patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, data, b"")) as run:
+                os.environ.pop("CLOUD_SETUP_REVIEWER", None)
+                digest.return_value.hexdigest.return_value = module["SHA256"]
+                runpy.run_path(str(path), run_name="__main__")
+                args = run.call_args[0][0]
+                self.assertEqual(args[args.index("--system-prompt") + 1], module[system])
 
     def test_empty_config(self):
         self.root.mkdir()
@@ -271,10 +304,10 @@ class Setup(unittest.TestCase):
     @unittest.skipUnless(shutil.which("codex"), "Codex CLI 필요")
     def test_codex(self):
         self.run_setup()
-        for effort in ("low", "high"):
+        for effort in ("high", "low"):
             command = ["codex"]
-            if effort == "high":
-                command += ["-c", 'model_reasoning_effort="high"']
+            if effort == "low":
+                command += ["-c", 'model_reasoning_effort="low"']
             probe = subprocess.run(command + ["debug", "prompt-input", "probe"],
                                    env=self.env, cwd=self.home, capture_output=True,
                                    timeout=20, check=True)

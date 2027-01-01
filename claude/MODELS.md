@@ -8,18 +8,22 @@ Owner of every model name and effort level. Other files cite roles, not models. 
 
 ## Who does what
 
+The mode is chosen in CLAUDE.md, Astra dispatch. Rows without a mode hold in both.
+
 | Role | Who | How it runs |
 |---|---|---|
-| Lead: requirements, design, implementation, integration, final verdict | Claude Opus 5.6 (`{{opus}}`, {{opus_effort}}) | directly |
-| Design challenge, root cause, review (rule documents included) | Astra high | skill `astra`: `design`, `diagnose`, `review` |
-| Independent check when Astra fails | Opus 5.6 Low | fresh read-only `opus-reviewer` |
+| Main session: requirements, checking, integration, final verdict | Claude Opus 5.6 (`{{opus}}`, {{opus_effort}}); in Codex-led also Sonnet 5.6 medium when the user selects it | directly |
+| Claude-led: design, implementation, finding the cause | Opus 5.6 Low | directly |
+| Claude-led: design challenge, diagnosis, review (rule documents included) | Astra high; if it fails, Opus 5.6 Low | skill `astra`: `design`, `diagnose`, `review`; then fresh `opus-reviewer` |
+| Codex-led: design, implementation, finding the cause | Astra high | skill `astra`: `read --effort high` (the reply is the design), `build`, `diagnose` |
+| Codex-led: design challenge, diagnosis, review (rule documents included) | Opus 5.6 Low; if it fails, Astra high | fresh `opus-reviewer`; then a fresh `design`, `diagnose` or `review` |
 | Test writing | Astra low; `worker` only when Astra cannot run | skill `astra`: `test` |
 | Bulk reading, running a check | Astra low; high when a `read` must connect causes across files | skill `astra`: `read`, `verify` |
 | Parallel lane, migration, mechanical change across files | Astra high | skill `astra`: `build` |
-| The two rows above, when the piece needs judgment, the network or Claude's tools, or Astra cannot run | opus low | `Agent`, type `worker` |
-| Quick search for where something is | lead | directly |
+| Those two kinds of work, when the piece needs judgment, the network or Claude's tools, or Astra cannot run | opus low | `Agent`, type `worker` |
+| Quick search for where something is | main | directly |
 
-fable and sonnet run only when the user names them. If main itself is fable, implementation goes to `worker` on opus.
+fable and sonnet run only when the user names or selects them. In Claude-led, if main itself is fable or sonnet, implementation goes to `worker` on opus; on sonnet, design and cause finding go there too.
 
 ## Astra
 astra_model: {{astra}}
@@ -46,7 +50,7 @@ pstack slugs (`claude-opus-5-5-...`) are not accepted by `Agent`; read each line
 
 | Line | Read as |
 |---|---|
-| `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose` | main; a split-off lane as in the table above |
+| `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose` | Claude-led: main; Codex-led: Astra high. A split-off lane as in the table above |
 | `swarm workers`, `investigation`, verification | Astra at the effort Who does what gives for that work; never verified by the call or worker that produced it |
 | `interrogate reviewers`, `arena runners` | opus low and Astra high (it answers in its reply; main runs its repros and applies its patch) |
 | `arena cross-judge pool` | Astra high in a fresh call, candidates labelled without model names; main picks |

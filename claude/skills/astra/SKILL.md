@@ -1,6 +1,6 @@
 ---
 name: astra
-description: Hand work to GPT Astra. Use before building a design that has real alternatives, to review a finished change or result (code, settings or rule documents), to write the tests before a calculation or threshold change or a bug fix, to find a root cause before fixing a non-trivial bug, and for reading, checking or a split-off lane that needs no judgment. Also when the user says Astra, GPT or Codex should challenge, review or diagnose something.
+description: Hand work to GPT Astra. Use before building a design that has real alternatives, to review a finished change or result (code, settings or rule documents), to write the tests before a calculation or threshold change or a bug fix, to find a root cause before fixing a non-trivial bug, and for reading, checking or a split-off lane that needs no judgment. In 코덱스 주도 (Codex-led) also for design, finding causes and implementation. Also when the user says Astra, GPT or Codex should challenge, review or diagnose something.
 ---
 When to call: `~/.claude/CLAUDE.md`, Astra dispatch. Model and effort: `~/.claude/MODELS.md`.
 
@@ -11,6 +11,7 @@ When to call: `~/.claude/CLAUDE.md`, Astra dispatch. Model and effort: `~/.claud
    - design: the chosen design and the alternatives dropped. review: the test command and its result. diagnose: the symptom, how to reproduce it, what was tried and what happened.
    - review of a rule document: the old version (base commit), the list of its rules and where each one lives now, and the files that cite it or are cited by it.
    - test: the requirement in the user's or the spec's words, the names and signatures the tests call, worked values with their source, the test files it may write, the test command. Do not describe the implementation you have in mind.
+   - Codex-led design: a `read --effort high` brief that asks for the design itself, with the alternatives compared and dropped.
    - read, test, verify, build: fill the matching template of `~/.claude/briefs.md` (Investigation, Test writing, Verification, Implementation).
    - Do not write your own suspicion or verdict. An independent view is the point.
 2. Run it in the background (it takes minutes) and keep working on what does not depend on it, outside `--dir`:
@@ -22,5 +23,5 @@ When to call: `~/.claude/CLAUDE.md`, Astra dispatch. Model and effort: `~/.claud
 
 Use only a successful reply. On exit 4, inspect unexpected changes before continuing.
 Any failure, missing tool, timeout or unusable reply triggers the fallback in CLAUDE.md, Astra dispatch.
-For design, diagnose and review, call a fresh read-only `opus-reviewer`. For read, test, verify and build use a fresh `worker`.
+For design, diagnose and review in Claude-led, call a fresh read-only `opus-reviewer`. In Codex-led, a failed design, build or cause-finding `diagnose` follows 주도 모드 in CLAUDE.md; a failed review means `opus-reviewer` failed before it, so main checks by itself and says so. Otherwise, for read, test, verify and build use a fresh `worker`.
 A stopped build or test may leave changes in its worktree. Never rerun a reviewer from a reviewer.

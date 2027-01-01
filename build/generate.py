@@ -50,7 +50,7 @@ def files(agent, platform):
               "skills": "~/.claude/skills" if claude else "~/.agents/skills",
               "agent": agent, "target": platform,
               "report": "REPORTING.md",
-              "research": "Long searches go to the investigation role." if claude else "Run long investigations directly.",
+              "research": "Long searches go to the investigation role." if claude else "Run long investigations directly or in a separate low-effort agent.",
               **CATALOG}
 
     def render(path):

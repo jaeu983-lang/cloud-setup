@@ -86,6 +86,29 @@ class Targets(unittest.TestCase):
         self.assertGreater(len(named), 4)
         self.assertLessEqual(named, {(r[1], r[0]) for r in policy if r[2] == "invocable"})
 
+    def test_lead_modes(self):
+        for platform in ("cloud", "windows"):
+            for agent, entry, default, first in (("claude", "CLAUDE.md", "클로드", "`astra`"),
+                                                 ("codex", "AGENTS.md", "코덱스", "Opus")):
+                with self.subTest(agent=agent, platform=platform):
+                    text = generate.files(agent, platform)[entry].split("주도 모드\n", 1)[1]
+                    self.assertIn(f"말이 없으면 {default} 주도다", text)
+                    rows = [[c.strip() for c in r.split("|")[1:-1]] for r in text.splitlines() if r.startswith("| ")]
+                    self.assertTrue(rows[0][1].startswith(default))
+                    review = next(r for r in rows if r[0].startswith("설계 반론"))
+                    second = "`opus-reviewer`" if agent == "claude" else "Astra"
+                    if agent == "claude":
+                        self.assertIn("Sonnet이면 코덱스 주도로 시작한다", text)
+                        self.assertIn("cause-finding `diagnose` follows 주도 모드",
+                                      generate.files(agent, platform)["skills/astra/SKILL.md"])
+                        self.assertIn("또 실패하거나 Astra를 쓸 수 없으면 클로드 주도로 바꾼다", text)
+                    else:
+                        self.assertIn("Opus 상태와 관계없이 먼저 맡긴다", text)
+                        self.assertIn("클로드 주도에서는 2를 먼저 하고, 실패했을 때만 1을 한다", text)
+                    for cell, order in ((review[1], (first, second)), (review[2], (second, first))):
+                        self.assertLess(cell.index(order[0]), cell.index("실패하면"))
+                        self.assertGreater(cell.index(order[1]), cell.index("실패하면"))
+
     def test_upgrade_and_conflict(self):
         files = {"one.md": b"v1\n", "two.md": b"original"}
         root = self.home / "test"

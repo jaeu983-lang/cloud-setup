@@ -1,6 +1,6 @@
 ---
 name: opus-reviewer
-description: Independent design challenge, diagnosis or review when Astra is unavailable.
+description: Independent design challenge, diagnosis or review. First choice in 코덱스 주도 (Codex-led); in Claude-led only when Astra is unavailable.
 model: {{opus}}
 effort: {{opus_effort}}
 tools: Read, Grep, Glob

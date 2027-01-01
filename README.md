@@ -4,13 +4,15 @@
 
 이미 설정된 환경에서는 먼저 설치 상태를 확인한다. 주 세션은 독립 검토가 필요할 때만 아래 순서로 검토자를 호출한다.
 
-| 역할 | Claude Code | Codex |
+| 역할 | 클로드 주도 | 코덱스 주도 |
 |---|---|---|
-| 주 작업 | Opus 5.6 Low | Astra 6.3 Low |
-| 중요한 판단 | Opus 5.6 Low | Astra 6.3 High |
-| 설계 반론·원인 진단·최종 검토 | Astra 6.3 High | Opus 5.6 Low |
+| 설계·원인 분석 | Opus 5.6 Low | Astra 6.3 High |
+| 구현 | Opus 5.6 Low (Codex에서는 Astra 6.3 High) | Astra 6.3 High |
+| 많이 읽기·시험 작성·확인 실행 | Astra 6.3 Low | Astra 6.3 Low |
+| 설계 반론·진단 검토·최종 검토 | Astra 6.3 High | Opus 5.6 Low |
 | 첫 검토자 호출 실패 | 별도 Opus 5.6 Low | 별도 Astra 6.3 High |
-| Claude 사용량 부족 | Opus는 Astra High, Sonnet은 Astra Low, Haiku는 Luna Low가 대신함 | 해당 없음 |
+
+대화에 "클로드 주도"나 "코덱스 주도"라고 쓰면 그 세션의 모드가 바뀐다. 말이 없으면 Claude Code는 클로드 주도, Codex는 코덱스 주도다. Claude Code의 주 세션을 Sonnet으로 고르면 코덱스 주도로 시작한다. Claude Code에서 Claude 사용량이 부족할 때의 대체 모델은 [모델 배정](claude/MODELS.md#when-claude-usage-runs-short)에 있다.
 
 인증 실패(401), 시간 초과, 빈 응답도 호출 실패다. 주 세션이 새 검토자를 호출하며 검토자는 다시 위임하지 않는다. 둘 다 실패했을 때만 주 세션이 직접 점검하고 독립 검토를 못 한 이유를 밝힌다. 이 동작은 에이전트 지침과 호출 도구를 함께 사용한다. CLI 단독 호출이 실패하면 오류 상태로 종료한다.
 
