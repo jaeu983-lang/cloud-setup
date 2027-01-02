@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>○○팀 휴가 신청 안내</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#1b1c1f;--soft:#565a63;--navy:#1f3a68;--head:#e9edf4;--line:#c3cad6;--field:#fff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#14161b;--ink:#eceef2;--soft:#a9afbb;--navy:#a9c1ea;--head:#222834;--line:#434b5a;--field:#1a1d24}}
+:root[data-theme=light]{color-scheme:light;--bg:#fff;--ink:#1b1c1f;--soft:#565a63;--navy:#1f3a68;--head:#e9edf4;--line:#c3cad6;--field:#fff}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14161b;--ink:#eceef2;--soft:#a9afbb;--navy:#a9c1ea;--head:#222834;--line:#434b5a;--field:#1a1d24}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.in{max-width:860px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
+h1,h2{font-family:"Noto Serif KR","AppleMyungjo","Batang",serif;font-weight:700;margin:0}
+
+h1{font-size:clamp(24px,5vw,40px);line-height:1.25;text-align:center;padding:22px 0;border-top:3px solid var(--navy);border-bottom:3px solid var(--navy)}
+.meta{margin:14px 0 0;font-size:14.5px;color:var(--soft);text-align:right}
+nav{margin-top:20px;border:1px solid var(--line);padding:14px 18px}
+nav ol{list-style:none;margin:0;padding:0;columns:2;column-gap:28px}
+nav li{margin:0;break-inside:avoid}
+nav a{display:block;padding:9px 0;color:var(--ink);text-decoration:none;line-height:1.5}
+nav a:hover{text-decoration:underline}
+nav .extras{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:0 20px;font-size:14.5px}
+nav .extras a{color:var(--navy)}
+
+h2{font-size:clamp(21px,3.4vw,26px);line-height:1.35;color:var(--navy);padding-bottom:8px;border-bottom:2px solid var(--navy)}
+
+header.in{padding-top:clamp(32px,6vw,60px)}
+section{margin-top:44px}
+h3{margin:24px 0 10px;font-size:17px;line-height:1.65;font-weight:500;padding-left:1.36em;text-indent:-1.36em}
+h3 strong{color:var(--navy)}
+p{margin:6px 0}
+.round,.dash,.dot,.term,.limit{padding-left:1.36em;text-indent:-1.36em;margin-left:1.36rem}
+.dash{margin-left:2.72rem}.dot{margin-left:4.08rem}
+.term,.limit{font-size:14.5px;color:var(--soft)}
+.n{text-decoration:underline;text-underline-offset:3px}
+sup{color:var(--navy);line-height:0}
+code,pre,.say.k{font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;padding:12px;background:var(--head)}
+.scroll{max-width:100%;overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin:14px 0;border-top:2px solid var(--navy);border-bottom:2px solid var(--navy);font-size:15.5px}
+th{background:var(--head);font-weight:700;padding:9px 12px;border:1px solid var(--line);text-align:center}
+td{padding:11px 12px;border:1px solid var(--line);vertical-align:top}
+th:first-child,td:first-child{border-left:0}th:last-child,td:last-child{border-right:0}
+.fns td:first-child{font-weight:700;color:var(--navy)}
+.fns th:first-child{width:21%}
+.say-t th:first-child{width:54%}
+.counts{min-width:580px;text-align:center}
+.counts tbody tr:last-child{font-weight:700}
+.say{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:46px;margin:0;padding:9px 12px;text-align:left;font:inherit;font-weight:500;line-height:1.45;color:var(--ink);background:var(--field);border:1px solid var(--navy);border-radius:2px;cursor:pointer;-webkit-user-select:text;user-select:text}
+.say .c{flex:none;color:var(--navy);font-size:14px;font-weight:700}
+.say .q{overflow-wrap:anywhere}
+.say:hover{background:var(--head)}
+:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+details{margin-top:14px;border:1px solid var(--line)}
+summary{min-height:48px;padding:12px 16px;font-weight:700;cursor:pointer;background:var(--head)}
+.d{padding:0 16px 10px}
+main a,footer a{color:var(--navy);text-underline-offset:3px}
+footer.in{margin:48px auto 56px;border-top:2px solid var(--navy);padding-top:12px;font-size:14.5px}
+footer .limit{margin-left:0}
+@media screen and (max-width:640px){
+nav ol{columns:1}
+section{margin-top:34px}
+.round,.term,.limit{margin-left:.7rem}.dash{margin-left:1.65rem}.dot{margin-left:2.6rem}
+table:not(.counts),table:not(.counts) :is(tbody,tr,td){display:block;width:100%}
+table:not(.counts) thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+table:not(.counts) tr+tr{border-top:1px solid var(--line)}
+table:not(.counts) tr{padding:12px 0}
+table:not(.counts) td{border:0;padding:0}
+table:not(.counts) td+td{margin-top:6px}
+.fns td+td::before,.say-t td+td::before{content:attr(data-l) "　";color:var(--soft);font-size:14px}
+.d{padding-inline:12px}
+}
+@page{size:A4;margin:14mm 12mm}
+@media print{
+:root,:root[data-theme]{color-scheme:light;--bg:#fff;--ink:#1b1c1f;--soft:#565a63;--navy:#1f3a68;--head:#e9edf4;--line:#c3cad6;--field:#fff}
+body,table,h3,.term,.limit,footer.in{font-size:12.5px}
+.in{padding:0}section{margin-top:24px}
+h1,h2{font-family:inherit}.c,footer a{display:none}
+.scroll{overflow:visible}.counts{min-width:0}
+tr,.say,pre,p{break-inside:avoid}h2,h3,summary,thead{break-after:avoid}
+td,th{padding:6px}code,pre,.say.k{font-size:11px}
+}
+</style>
+</head>
+<body>
+<header class="in" id="처음">
+<h1>○○팀 휴가 신청 안내</h1>
+<p class="meta">○○팀 · △△월 기준</p>
+<nav aria-label="차례"><ol>
+<li><a href="#종류">Ⅰ. 휴가 종류</a></li>
+<li><a href="#신청">Ⅱ. 휴가 신청</a></li>
+<li><a href="#일정">Ⅲ. 휴가 일정</a></li>
+<li><a href="#부록">Ⅳ. 부록</a></li>
+</ol>
+<div class="extras"><a href="#문구">신청 문구</a><a href="#인계">인계 메모</a></div>
+</nav>
+</header>
+<main class="in" id="본문">
+<section>
+<h2 id="종류">Ⅰ. 휴가 종류</h2>
+<h3>□ <strong>[구분]</strong> 쉬는 시간에 따라 휴가를 고르는 방법을 안내함</h3>
+<div class="scroll">
+<table class="fns">
+<thead><tr><th scope="col">용어</th><th scope="col">뜻</th></tr></thead>
+<tbody>
+<tr><td data-l="용어">연차</td><td data-l="뜻">하루를 쉬는 휴가</td></tr>
+<tr><td data-l="용어">반차</td><td data-l="뜻">오전이나 오후에만 쉬는 휴가</td></tr>
+</tbody></table>
+</div>
+</section>
+
+<section>
+<h2 id="신청">Ⅱ. 휴가 신청</h2>
+<h3>□ <strong>[신청]</strong> 휴가 날짜와 종류를 적어 신청하는 방법을 안내함</h3>
+<p class="round">○ <b>(신청일)</b> 근무일에만 휴가 신청 가능<sup>*</sup></p>
+<p class="limit">* 근무일은 ○○팀 달력에서 주말과 공휴일을 뺀 날로 정함</p>
+<p class="round">○ <b>(기재 사항)</b> 휴가 날짜와 종류를 함께 기재</p>
+<p class="dash">– <b class="n">반차</b>: 쉬는 시간대도 기재</p>
+<p class="dot">• 점심 뒤에 퇴근할 경우 오후 반차 선택</p>
+<h3 id="문구">□ <strong>[문구]</strong> 아래 문구를 눌러 복사한 뒤 휴가일을 적어 전송</h3>
+<div class="scroll">
+<table class="say-t">
+<thead><tr><th scope="col">신청 문구</th><th scope="col">쉬는 시간</th></tr></thead>
+<tbody>
+<tr><td data-l="신청 문구"><button type="button" class="say" data-t="○○일 연차 신청"><span class="q">○○일 연차 신청</span><span class="c" aria-live="polite">복사</span></button></td><td data-l="쉬는 시간">하루</td></tr>
+<tr><td data-l="신청 문구"><button type="button" class="say k" data-t="△△일 오후 반차 신청"><span class="q">△△일 오후 반차 신청</span><span class="c" aria-live="polite">복사</span></button></td><td data-l="쉬는 시간">오후</td></tr>
+</tbody></table>
+</div>
+</section>
+
+<section>
+<h2 id="일정">Ⅲ. 휴가 일정</h2>
+<h3>□ <strong>[일정표]</strong> 요일별 휴가 인원을 읽는 법을 안내함</h3>
+<p class="round">○ <b>(표시 기준)</b> 연차와 반차를 나눠 표시</p>
+<p class="term">※ 부재 인원은 해당 요일에 연차나 반차를 쓰는 팀원 수를 뜻함</p>
+<article aria-label="주간 휴가표 예시">
+<h3>□ <strong>[주간 휴가표]</strong> 맨 아래 합계 줄에서 요일별 부재 인원 확인</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="요일별 휴가 인원">
+<table class="counts">
+<thead><tr><th scope="col">구분</th><th scope="col">월</th><th scope="col">화</th><th scope="col">수</th><th scope="col">목</th><th scope="col">금</th></tr></thead>
+<tbody>
+<tr><td>연차</td><td>○명</td><td>○명</td><td>○명</td><td>○명</td><td>○명</td></tr>
+<tr><td>반차</td><td>△명</td><td>△명</td><td>△명</td><td>△명</td><td>△명</td></tr>
+<tr><td>합계</td><td>○○명</td><td>○○명</td><td>○○명</td><td>○○명</td><td>○○명</td></tr>
+</tbody></table>
+</div>
+</article>
+</section>
+
+<section>
+<h2 id="부록">Ⅳ. 부록</h2>
+<h3>□ <strong>[인계]</strong> 휴가 전에 동료에게 남길 메모 예시를 안내함</h3>
+<details id="메모">
+<summary>업무 인계 메모</summary>
+<div class="d" id="인계">
+<p class="round">○ <b>(담당자)</b> 메모 첫 줄에 <code>○○님</code>처럼 동료 이름 기재</p>
+<pre dir="ltr">○○님
+△△일 오전 우편함 확인 부탁</pre>
+</div>
+</details>
+</section>
+</main>
+<footer class="in">
+<p><b>휴가 문의</b> ○○팀 △△ 담당자 · <a href="#처음">맨 위로</a></p>
+</footer>
+<script>
+{
+  function reveal(hash) {
+    if (!hash) return;
+    let target;
+    try { target = document.getElementById(decodeURIComponent(hash.slice(1))); }
+    catch { return; }
+    const panel = target?.closest('details');
+    if (panel) {
+      panel.open = true;
+      target.scrollIntoView();
+    }
+  }
+  addEventListener('hashchange', () => reveal(location.hash));
+  reveal(location.hash);
+  document.addEventListener('click', async event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (link) { reveal(link.hash); return; }
+    const button = event.target.closest('.say');
+    if (!button) return;
+    const label = button.querySelector('.c');
+    clearTimeout(button.timer);
+    try {
+      await navigator.clipboard.writeText(button.dataset.t);
+      label.textContent = '복사 완료';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(button.querySelector('.q'));
+      const selection = getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      label.textContent = '직접 복사';
+    }
+    button.timer = setTimeout(() => { label.textContent = '복사'; }, 2000);
+  });
+  let folded;
+  addEventListener('beforeprint', () => {
+    folded = document.querySelectorAll('details:not([open])');
+    folded.forEach(panel => panel.open = true);
+  });
+  addEventListener('afterprint', () => folded?.forEach(panel => panel.open = false));
+}
+</script>
+</body>
+</html>
