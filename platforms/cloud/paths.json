@@ -1,6 +1,7 @@
 {
   "guide_root": {"claude": "~/.claude", "codex": "${CODEX_HOME:-$HOME/.codex}"},
   "guide_path": "설치 위치는 `{kit}/`다. 새 설명서는 기본 틀인 `template_guide.html`을 복사해 시작한다. `template.html`은 이전 양식이 필요할 때만 쓴다. 설치 폴더가 없으면 한계를 알리고 그림과 틀은 기존 설명서의 꼴을 따른다(문체는 4절).",
+  "guide_feedback": "cloud-setup 저장소의 `common/guide_artifact_kit/`",
   "guide_shell": "bash",
   "python": "python3",
   "pdf_flag": "",

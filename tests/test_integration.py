@@ -84,6 +84,14 @@ class Shared(unittest.TestCase):
                 self.assertNotIn(repo, pins)
                 self.assertNotIn(kit, pins)
 
+    def test_guide_kit_pin(self):
+        pin = generate.CATALOG["guide_kit"]
+        git = ["git", "-c", "safe.directory=*", "-C", str(generate.ROOT)]
+        if subprocess.run([*git, "cat-file", "-e", pin + "^{commit}"], capture_output=True).returncode:
+            self.skipTest("guide_kit 커밋이 로컬에 없음")
+        diff = subprocess.run([*git, "diff", "--quiet", pin, "--", "common/guide_artifact_kit/"])
+        self.assertEqual(diff.returncode, 0, "설명서 도구를 커밋한 뒤 plugins/catalog.json의 guide_kit 갱신 필요")
+
     def test_guide_kit(self):
         source = generate.ROOT / "common/guide_artifact_kit"
         archive = io.BytesIO()
@@ -107,6 +115,7 @@ class Shared(unittest.TestCase):
                 self.assertIn(path + "/guide_artifact_kit/check.py", text)
                 self.assertIn("기본 틀인 `template_guide.html`", text)
                 self.assertIn("`template.html`은 이전 양식", text)
+                self.assertIn("cloud-setup 저장소의 `common/guide_artifact_kit/`", text)
                 self.assertNotIn("비공개 저장소", text)
                 edited = kit / "write.md"
                 edited.write_bytes(b"edited")
