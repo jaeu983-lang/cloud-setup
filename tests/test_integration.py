@@ -149,7 +149,7 @@ class Shared(unittest.TestCase):
         cfg = self.cl / "settings.json"
         with patch.dict(report.__globals__, plugin=lambda: "enabled", cli=lambda _: "test"), patch("builtins.print") as output:
             self.assertEqual(report(), 0)
-            output.assert_any_call("claude", "core=ok", "skills=1/73")
+            output.assert_any_call("claude", "core=ok", "skills=1/84")
             original = cfg.read_bytes()
             cfg.write_text(json.dumps(dict(json.loads(original), hooks={})))
             self.assertEqual(report(), 1)

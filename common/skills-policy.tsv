@@ -116,3 +116,14 @@ statistical-power	scientific-agent-skills	invocable	표본 설계	검정력과 �
 statsmodels	scientific-agent-skills	invocable	회귀 분석	계수 추정과 잔차 진단
 sympy	scientific-agent-skills	invocable	기호 계산	수식 정리와 방정식 풀이
 uncertainty-and-units	scientific-agent-skills	invocable	측정값 검토	불확도 전파와 단위 검산
+pytorch-lightning	scientific-agent-skills	invocable	딥러닝 학습	학습 루프와 분산 학습 구성
+transformers	scientific-agent-skills	invocable	사전학습 모델	추론과 미세조정
+torch-geometric	scientific-agent-skills	invocable	그래프 신경망	노드·연결·그래프 예측
+stable-baselines3	scientific-agent-skills	invocable	강화학습	단일 에이전트 학습과 평가
+pufferlib	scientific-agent-skills	invocable	강화학습	벡터화 환경과 PuffeRL 학습
+scientific-brainstorming	scientific-agent-skills	invocable	아이디어 발산	후보 방향 비교와 우선순위
+pymoo	scientific-agent-skills	invocable	최적화	단일·다목적 최적화
+scikit-survival	scientific-agent-skills	invocable	생존분석	중도절단 자료의 예측
+umap-learn	scientific-agent-skills	invocable	차원 축소	임베딩과 군집 전처리
+peer-review	scientific-agent-skills	invocable	원고 검토	방법·통계·주장 점검
+paper-lookup	scientific-agent-skills	invocable	논문 검색	공개 학술 API 조회
