@@ -117,6 +117,8 @@ def report():
     expected = {r[0] for r in rows if r[1] == "pstack" and r[2] != "off" and r[0] != "setup-pstack"}
     if codex:
         expected.update(r[0] for r in rows if r[1] == "ponytail" and r[2] != "off")
+    if TARGET == "cloud":
+        expected.update(r[0] for r in rows if r[1:3] == ["scientific-agent-skills", "invocable"])
     expected.add("astra")
     pocock = {r[0] for r in rows if r[1:3] == ["mattpocock-skills", "invocable"]}
     expected.update(pocock)

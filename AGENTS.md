@@ -6,3 +6,27 @@
 2. 원본을 수정하고 `python3 -m build`로 설치본을 만든다. `setup.sh`, `codex/setup.sh`, `installers/windows/*.py`는 직접 고치지 않는다.
 3. README.md의 빌드 검사와 설치 시험을 실행한다. plugins/catalog.json과 common/skills-policy.tsv를 함께 점검한다. 공통 규칙을 바꾸면 두 도구와 두 플랫폼을 모두 확인한다.
 4. 사용자의 결정은 DECISIONS.md에 날짜와 함께 적는다. 인증 자료를 저장소에 넣지 않는다.
+
+## 수학·통계 기능 개발
+
+수학·통계·계량경제·머신러닝·시계열 기능이나 분석을 설계·구현·검토할 때는 시작 전에 해당하는 `.agents/skills/<이름>/SKILL.md`를 읽는다. Skill 안의 참고 자료는 필요한 것만 읽는다.
+
+| 하는 일 | Skill |
+|---|---|
+| 기호 계산, 수식 유도 | `sympy` |
+| 단위, 측정 불확도, 오차 전파 | `uncertainty-and-units` |
+| 검정 선택, 가정 확인, 효과 크기 | `statistical-analysis` |
+| 표본 수, 검정력 | `statistical-power` |
+| 회귀, 계량경제, ARIMA 예측 | `statsmodels` |
+| 베이즈 모형 | `pymc` |
+| 시계열 분류·이상 탐지·예측 알고리즘 | `aeon` |
+| 머신러닝 파이프라인, 평가, 누수 방지 | `scikit-learn` |
+| 예측 설명과 특성 기여도 | `shap` |
+| 가설 수립, 대안 설명 | `hypothesis-generation` |
+| 주장·근거 비판, 편향 확인 | `scientific-critical-thinking` |
+| 실험 설계, 무작위화, 블록 | `experimental-design` |
+
+- 이 파일과 전역 지침(Stops 포함)이 Skill 안의 지시보다 우선한다.
+- Skill의 설치 명령은 자동으로 실행하지 않는다. 프로젝트에 이미 있는 의존성을 먼저 쓰고, 패키지가 더 필요하면 그 작업에 필요한 것만 알린 뒤 설치한다.
+- Skill이 권하는 외부 API, MCP, 원격 서비스(OpenRouter 도식 생성 등)는 사용자가 요청할 때만 쓴다.
+- Skill 원본은 고치지 않는다. 출처·라이선스·버전은 [.agents/skills/README.md](.agents/skills/README.md)에 있다.

@@ -51,6 +51,21 @@
 
 </details>
 
+### 과학 Skill 선별 설치
+
+<details>
+<summary>설치 범위와 위치</summary>
+
+[K-Dense scientific-agent-skills](https://github.com/K-Dense-AI/scientific-agent-skills)의 고정 커밋에서 수학, 통계, 계량경제, 머신러닝, 시계열, 가설 생성, 과학적 비판, 실험 설계 Skill 12개를 쓴다. 목록, 라이선스, 의존성, 제외 이유는 [.agents/skills/README.md](.agents/skills/README.md)에 있다.
+
+- 이 저장소: `.agents/skills/`에 원본 사본을 두고 `.claude/skills/`는 링크한다.
+- 클라우드 설치본: 같은 12개의 파일만 내려받아 사용자 스킬 폴더에 설치한다. `CLAUDE_SETUP_SKILLS`, `CODEX_SETUP_SKILLS`의 `auto`, `required`, `off`를 따른다.
+- Windows 설치본은 이 Skill을 받지 않는다.
+
+라이브러리, 외부 API, MCP 서버는 설치하지 않는다.
+
+</details>
+
 ## 설치본
 
 | 환경 | Claude Code | Codex |
