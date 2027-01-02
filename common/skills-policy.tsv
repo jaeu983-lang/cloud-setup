@@ -104,3 +104,26 @@ ponytail-gain	ponytail	invocable	-	코드 검토 및 단순화
 ponytail-help	ponytail	invocable	-	코드 검토 및 단순화
 ponytail-review	ponytail	invocable	-	코드 검토 및 단순화
 ponytail-task-to-pr	ponytail	user-only	-	코드 검토 및 단순화
+aeon	scientific-agent-skills	invocable	시계열 분석	시계열 분류·군집화
+experimental-design	scientific-agent-skills	invocable	실험 설계	대조군과 무작위 배정 계획
+hypothesis-generation	scientific-agent-skills	invocable	가설 수립	검증 가능한 예측 도출
+pymc	scientific-agent-skills	invocable	베이지안 분석	확률 모형 구성과 사후분포 추정
+scientific-critical-thinking	scientific-agent-skills	invocable	연구 검토	근거의 질과 편향 점검
+scikit-learn	scientific-agent-skills	invocable	기계 학습	전처리와 모형 교차 검증
+shap	scientific-agent-skills	invocable	예측 해석	변수별 기여도 분석
+statistical-analysis	scientific-agent-skills	invocable	통계 분석	검정 선택과 가정 확인
+statistical-power	scientific-agent-skills	invocable	표본 설계	검정력과 필요 표본 수 계산
+statsmodels	scientific-agent-skills	invocable	회귀 분석	계수 추정과 잔차 진단
+sympy	scientific-agent-skills	invocable	기호 계산	수식 정리와 방정식 풀이
+uncertainty-and-units	scientific-agent-skills	invocable	측정값 검토	불확도 전파와 단위 검산
+pytorch-lightning	scientific-agent-skills	invocable	딥러닝 학습	학습 루프와 분산 학습 구성
+transformers	scientific-agent-skills	invocable	사전학습 모델	추론과 미세조정
+torch-geometric	scientific-agent-skills	invocable	그래프 신경망	노드·연결·그래프 예측
+stable-baselines3	scientific-agent-skills	invocable	강화학습	단일 에이전트 학습과 평가
+pufferlib	scientific-agent-skills	invocable	강화학습	벡터화 환경과 PuffeRL 학습
+scientific-brainstorming	scientific-agent-skills	invocable	아이디어 발산	후보 방향 비교와 우선순위
+pymoo	scientific-agent-skills	invocable	최적화	단일·다목적 최적화
+scikit-survival	scientific-agent-skills	invocable	생존분석	중도절단 자료의 예측
+umap-learn	scientific-agent-skills	invocable	차원 축소	임베딩과 군집 전처리
+peer-review	scientific-agent-skills	invocable	원고 검토	방법·통계·주장 점검
+paper-lookup	scientific-agent-skills	invocable	논문 검색	공개 학술 API 조회
