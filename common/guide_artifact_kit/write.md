@@ -2,8 +2,10 @@
 
 안내서 문구를 쓰고 고칠 때의 원리다. 2026-12-17 `보고서작성\manual.html`에서 사용자가 직접 고친 문구들을 일반화했다. 글자 꼴로 가릴 수 있는 것은 `check_write.py`가 잡고, 뜻을 읽어야 하는 것은 이 파일을 보고 사람이(또는 에이전트가) 고친다.
 
-```powershell
-C:/Users/user/anaconda3/python.exe -I C:\Projects\guide_artifact_kit\check_write.py <문서.html|문서.md> [--words <금지어.tsv>]
+`<이 폴더>`는 이 파일이 있는 폴더다. 파이썬 이름과 설치 경로는 `guide-writing.md` 5절을 따른다.
+
+```text
+python -I <이 폴더>/check_write.py <문서.html|문서.md> [--words <금지어.tsv>]
 ```
 
 ## 1. 꼴

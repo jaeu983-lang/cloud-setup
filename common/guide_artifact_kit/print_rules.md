@@ -2,8 +2,10 @@
 
 HTML 안내서를 A4 PDF로 낼 때의 규칙이다. 규칙마다 번호가 있고, `make_pdf.py`가 잡을 수 있는 것은 오른쪽 칸에 검사 이름을 적었다. 2026-12-17 `보고서작성`의 사용자·개발자 안내서를 사용자와 여러 차례 고치며 정했다.
 
-```powershell
-C:/Users/user/anaconda3/python.exe -I C:\Projects\guide_artifact_kit\make_pdf.py <문서.html> [<나갈.pdf>] [--head "<절 머리 정규식>"]
+`<이 폴더>`는 이 파일이 있는 폴더다. 파이썬 이름과 설치 경로는 `guide-writing.md` 5절을 따른다.
+
+```text
+python -I <이 폴더>/make_pdf.py <문서.html> [<나갈.pdf>] [--head "<절 머리 정규식>"]
 ```
 
 | 번호 | 규칙 | 까닭 | 검사 |
