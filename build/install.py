@@ -2,6 +2,7 @@
 import io
 import hashlib
 import json
+import re
 import stat
 import os
 import subprocess
@@ -91,6 +92,13 @@ def pocock_providers(extra, root, home, codex, strict=False):
             extra[folder + "agents/openai.yaml"] = b"policy:\n  allow_implicit_invocation: true\n"
 
 
+def without_allowed_tools(data):
+    parts = re.split(rb"(?m)^((?:\xef\xbb\xbf)?---[ \t]*\r?)$", data, maxsplit=2)
+    if len(parts) == 5 and not parts[0]:
+        parts[2] = re.sub(rb"(?m)^[\"']?allowed-tools[\"']?[ \t]*:.*\n(?:(?:[ \t]*(?:#.*)?\r?\n)*(?:[ \t]+[^\s#].*\n|-[ \t].*\n))*", b"", parts[2])
+    return b"".join(parts)
+
+
 def skill_files(repo, pin, policy, legacy):
     # Read the pinned tree without checking out or running any upstream scripts.
     with tempfile.TemporaryDirectory() as tmp:
@@ -149,10 +157,12 @@ def skill_files(repo, pin, policy, legacy):
             else:
                 continue
             result[name] = tree.extractfile(item).read()
-    if repo == SCIENTIFIC:
-        return result
     for name in list(result):
         if not name.endswith("/SKILL.md"):
+            continue
+        if repo == SCIENTIFIC:
+            if name.count("/") == 3:
+                result[name] = without_allowed_tools(result[name])
             continue
         folder = name.removesuffix("SKILL.md")
         skill = Path(folder).name
@@ -233,7 +243,20 @@ def merge_config(name, old, wanted, previous):
         groups = data.setdefault("hooks", {}).setdefault(event, [])
         for hook in wanted_groups:
             cmd = hook["hooks"][0]["command"]
-            if not any(h.get("command") == cmd for group in groups for h in group.get("hooks", [])):
+            found = False
+            for group in groups:
+                commands = {h.get("command") for h in group.get("hooks", [])}
+                if cmd not in commands:
+                    continue
+                found = True
+                if commands == {cmd}:
+                    if group.get("matcher") != hook.get("matcher"):
+                        print(f"설치기 훅의 실행 조건을 설치본 값으로 바꿉니다. {event}: {group.get('matcher')} -> {hook.get('matcher')}")
+                    if "matcher" in hook:
+                        group["matcher"] = hook["matcher"]
+                    else:
+                        group.pop("matcher", None)
+            if not found:
                 groups.append(hook)
     for k in ("autoCompactWindow", "statusLine"):
         if k in settings:

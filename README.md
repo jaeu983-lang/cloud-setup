@@ -59,7 +59,7 @@
 [K-Dense scientific-agent-skills](https://github.com/K-Dense-AI/scientific-agent-skills)의 고정 커밋에서 수학, 통계, 계량경제, 머신러닝, 시계열, 가설 생성, 과학적 비판, 실험 설계 Skill과 논문 검색까지 23개를 쓴다. 목록, 라이선스, 의존성, 제외 이유는 [.agents/skills/README.md](.agents/skills/README.md)에 있다.
 
 - 이 저장소: `.agents/skills/`에 원본 사본을 두고 `.claude/skills/`는 링크한다.
-- 클라우드 설치본: 같은 23개의 파일만 내려받아 사용자 스킬 폴더에 설치한다. `CLAUDE_SETUP_SKILLS`, `CODEX_SETUP_SKILLS`의 `auto`, `required`, `off`를 따른다.
+- 클라우드 설치본: 같은 23개의 파일만 내려받아 사용자 스킬 폴더에 설치한다. 이때 `SKILL.md`의 `allowed-tools` 줄은 뺀다. 그 줄은 Skill이 켜진 동안 명령 실행과 파일 수정을 확인 없이 허용한다. `CLAUDE_SETUP_SKILLS`, `CODEX_SETUP_SKILLS`의 `auto`, `required`, `off`를 따른다.
 - Windows 설치본은 이 Skill을 받지 않는다.
 
 라이브러리와 MCP 서버는 설치하지 않는다. 동봉 스크립트 중에서는 논문 검색(`paper-lookup`)만 공개 학술 API에 접속한다. `transformers`, `torch-geometric`으로 작업할 때는 모델·데이터 내려받기가 필요할 수 있다.
@@ -144,7 +144,7 @@ py -3 -X utf8 -I "$cx/bin/doctor.py"
 - 설치 위치는 Claude Code의 `~/.claude`, Codex의 `CODEX_HOME`(기본 `~/.codex`) 및 `~/.agents/skills`다. 새 Claude 스킬은 `~/.claude/skills`에 둔다.
 - 이전 배포본과 일치하거나 마지막 설치 기록(`.cloud-setup-manifest.json`)과 같은 관리 파일만 갱신한다. 줄바꿈과 UTF-8 BOM 차이는 허용한다. 기존 Claude 클라우드가 만든 표준 pstack 링크는 보존하고 그 경로를 통해 쓰지 않는다.
 - 사용자 편집본이나 예상 밖 링크가 있으면 파일을 쓰기 전에 중단한다. 차이를 검토하고 필요한 내용을 별도로 보관한 뒤 다시 실행한다. 파일 쓰기 실패 시 이번에 쓴 설정을 되돌린다. 외부 프로그램과 플러그인 설치는 별도 단계다.
-- Claude 설정은 지정한 모델과 강도를 적용하고 다른 옵션·훅을 보존한다. Codex는 이전 설치본의 모델 설정이나 누락된 키를 갱신한다. 사용자가 다른 모델을 지정했다면 중단한다.
+- Claude 설정은 지정한 모델과 강도를 적용하고 다른 옵션·훅을 보존한다(설치기가 넣은 훅만 담긴 그룹의 실행 조건은 설치본 값으로 되돌리고 알린다). Codex는 이전 설치본의 모델 설정이나 누락된 키를 갱신한다. 사용자가 다른 모델을 지정했다면 중단한다.
 - 외부 스킬은 기본적으로 다운로드 실패 시 생략한다. `CLAUDE_SETUP_SKILLS` 또는 `CODEX_SETUP_SKILLS`에 `required`를 지정하면 실패 시 중단하고 `off`면 받지 않는다. `CLAUDE_SETUP_TOOLS=off`는 Claude 클라우드의 외부 도구 설치, `CODEX_SETUP_CLAUDE=off`는 Codex의 검토용 CLI 설치를 생략한다.
 
 외부 도구도 `auto`(기본), `required`, `off`를 지원한다. Claude 클라우드는 `CLAUDE_SETUP_TOOLS`, Codex는 `CODEX_SETUP_CLAUDE`를 사용한다. `auto`의 도구 오류는 경고로 표시한다. `required`의 도구 오류는 설치한 기본 설정을 유지하고 비정상 종료한다. PC의 Claude 설치본은 외부 프로그램을 관리하지 않으므로 `required`를 거부한다.

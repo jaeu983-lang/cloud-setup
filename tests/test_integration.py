@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
-import zlib
+import bz2
 
 from build import generate, install
 
@@ -75,7 +75,7 @@ class Shared(unittest.TestCase):
         repo = "K-Dense-AI/scientific-agent-skills"
         for agent, target in generate.TARGETS:
             payload = generate.build(agent, target).split("PAYLOAD = '''")[1].split("'''")[0]
-            pins = json.loads(zlib.decompress(base64.b85decode(payload.replace("\n", ""))))[1]
+            pins = json.loads(bz2.decompress(base64.b85decode(payload.replace("\n", ""))))[1]
             if target == "cloud":
                 self.assertEqual(pins.get(repo), generate.CATALOG["scientific_agent_skills"])
             else:

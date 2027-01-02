@@ -65,14 +65,14 @@ Task: <change>. Files you may edit: <list>. Done means: <tests/outputs>.
 - Smallest change that fully does the job, in the surrounding style. Run the named tests and report real results, including failures.
 - Bug fix: reproduce first; when a test file is named, add the smallest test that fails before and passes after, report both runs. Fix the cause, not where the symptom shows; list other places with the same fault instead of editing them. If no test is practical, name the check you ran.
 - One small unit of a larger job: name the unit, its input, its output and how main will check it. It takes no judgment calls; if the piece needs one, return BLOCKED with the question.
-- No commit, branch switch, stash, or starting/stopping servers unless told. A commit the brief hands you: in the named worktree, with the given trailer, never a merge or push.
+- No commit, branch switch, stash, or starting/stopping servers unless told. A commit the brief hands you (`worker` only; an Astra run cannot commit): in the named worktree, with the given trailer, never a merge or push.
 
 ## Verification
 ```
 <head>
 Verify <result> by running it: <command / UI path>. Expected: <...>. You did not produce this result.
 ```
-- Run the real artifact; report what you observed (command, output), not what the code suggests. Change nothing except a named log file. Report DONE (observed as expected) / ISSUES (differs, with the difference) / BLOCKED.
+- Run the real artifact; report what you observed (command, output), not what the code suggests. Change nothing except a named log file (in an Astra run, put it in the temp folder; under `--dir` the run is reported as changed). Report DONE (observed as expected) / ISSUES (differs, with the difference) / BLOCKED.
 
 ## Review
 ```

@@ -4,25 +4,48 @@ import re
 import sys
 
 LINE = re.compile(r"^(?:\*\*)?모드: (코덱스|클로드) 주도(?:\*\*)?[ \t]*$", re.M)
+LEAD = "주도".encode()
+
+
+def reverse_lines(stream):
+    pos = stream.seek(0, 2)
+    parts = []
+    while pos:
+        size = min(pos, 65536)
+        pos -= size
+        stream.seek(pos)
+        block = stream.read(size)
+        end = len(block)
+        while (start := block.rfind(b"\n", 0, end)) >= 0:
+            parts.append(block[start + 1:end])
+            yield b"".join(reversed(parts))
+            parts.clear()
+            end = start
+        parts.append(block[:end])
+    if parts:
+        yield b"".join(reversed(parts))
 
 
 def last_mode(path):
-    mode = None
-    # shortcut: rereads the whole transcript on each prompt; read from the end if that ever gets slow.
-    with open(path, encoding="utf-8", errors="replace") as lines:
-        for line in lines:
-            if "주도" not in line and "\\uc8fc\\ub3c4" not in line.lower():
+    with open(path, "rb") as stream:
+        for line in reverse_lines(stream):
+            if LEAD[:1] not in line and b"\\" not in line:
                 continue
+            if LEAD not in line and (b"\\u" not in line or b"\\uc8fc\\ub3c4" not in line.lower()):
+                continue
+            mode = None
             try:
-                entry = json.loads(line)
+                entry = json.loads(line.decode("utf-8", "replace"))
                 if entry["type"] != "assistant" or entry.get("isSidechain"):
                     continue
                 for part in entry["message"]["content"]:
                     if part["type"] == "text":
                         mode = (LINE.findall(part["text"]) or [mode])[-1]
-            except (ValueError, KeyError, TypeError):
-                continue
-    return mode
+            except (ValueError, KeyError, TypeError, RecursionError):
+                pass
+            if mode:
+                return mode
+    return None
 
 
 if __name__ == "__main__":

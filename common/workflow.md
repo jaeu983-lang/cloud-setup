@@ -7,12 +7,12 @@
   3. Prior art: own code and docs → GitHub (`gh search repos`, `gh search issues`) → web, official docs first. Output: existing options with use / borrow / build and source links; anything not checked is marked 확인 안 됨. {{research}}
   4. Value: the Ideas rule (see Ideas and forks) decides; scope may only shrink here.
 - Skipped stages ("바로 구현해") are not blocked; name what was skipped in one line. Skipping never lifts a stop under "Stops" unless the user names that exact action in the same message.
-- Stage ends: the one recommended next step, or the stop and what it needs, goes in the 다음 row of the {{report}} card.
+- Stage ends: the one recommended next step, or the stop and what it needs, goes in the 다음 row of the {{report}} card for a long report, or in the last line of a short one.
 - Project vocabulary: the project's CONTEXT.md or glossary, if one exists.
 
 ## Ideas and forks
 - Ideas: an improvement idea (yours or a worker's) is reviewed for usefulness before anything is built — what decision it changes, what it costs, how it could distort a measurement. Revise the idea to answer the review's doubts, then build; nothing from it is merged or run while a doubt is open. Drop what the review finds not worth it.
-- Forks: when planning and at every stage boundary, list the open design forks (skip the list when none is open). For each, give the options and one recommendation ({{report}} Prototype form); a fork that breaks a recorded decision is dropped, not offered.
+- Forks: when planning and at every stage boundary, list the open design forks (skip the list when none is open). For each, give the options and one recommendation (in a long report, the {{report}} Prototype form); a fork that breaks a recorded decision is dropped, not offered.
 
 ## 병렬 작업과 변경 영향
 - 계획과 단계 경계에서 작업이 독립적인지 먼저 확인한다. 여러 단계가 같은 파일을 수정하거나 선행 결과에 의존하면 순서대로 진행한다. 분리할 때만 범위를 알린다.

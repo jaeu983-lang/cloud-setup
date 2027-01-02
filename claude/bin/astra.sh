@@ -30,7 +30,7 @@ while [ $# -gt 0 ]; do
 done
 case "$effort" in low|high) ;; *) usage ;; esac
 case "$name:$mode:$effort" in astra:*|luna:read:low) ;; *) usage ;; esac
-[ -s "$brief" ] && [ -n "$out" ] && [ -d "$dir" ] || usage
+[ -f "$brief" ] && [ -s "$brief" ] && [ -n "$out" ] && [ -d "$dir" ] || usage
 model=$(sed -n "s/^${name}_model:[[:space:]]*//p" "$CL/MODELS.md" | head -1 | tr -d '\r[:space:]')
 rules=$(awk -v s="## $section" '{sub(/\r$/,"")} $0==s{f=1;next} /^## /{f=0} f&&/^```/{c=!c;next} f&&!c' "$CL/briefs.md")
 [ -n "$model" ] && [ -n "$rules" ] || { echo "CONFIG: ${name}_model in MODELS.md or section '$section' in briefs.md is missing" >&2; exit 2; }
@@ -59,8 +59,9 @@ cat "$brief"; } >"$tmp/prompt.md"
 # The Windows sandbox follows folder ACLs, so read-only still allows writes where "Authenticated Users" may modify
 # (measured 2026-12-24; most project folders here). The snapshot detects a write, it does not prevent one.
 # shortcut: size+mtime under --dir only; hashing or a throwaway copy if this ever proves too weak.
-snap() { (cd "$dir" && find . \( -name .git -o -name node_modules -o -name __pycache__ -o -name .pytest_cache -o -name .venv \) -prune -o -type f -printf '%p\t%s\t%T@\n' | sort; git rev-parse HEAD 2>/dev/null; git diff --cached --raw 2>/dev/null); }
-snap >"$tmp/before"
+check_changes() { [ "$mode" != build ] && [ "$mode" != test ]; }
+snap() { (cd "$dir" && find . \( -name .git -o -name node_modules -o -name __pycache__ -o -name .pytest_cache -o -name .venv \) -prune -o -type f -printf '%p\t%s\t%T@\n' | sort; git -c safe.directory='*' rev-parse HEAD 2>/dev/null; git -c safe.directory='*' diff --cached --raw 2>/dev/null); }
+check_changes && snap >"$tmp/before"
 # --ignore-user-config, --disable apps: no MCP servers or mail/drive/GitHub connectors, which the sandbox does not cover.
 cwd=$(cd "$dir" && pwd) || exit 2
 reply="$tmp/reply"
@@ -79,8 +80,8 @@ timeout "${ASTRA_TIMEOUT:-1800}" codex exec --ignore-user-config --ignore-rules 
   -m "$model" -c model_reasoning_effort="$effort" -c approval_policy=never -c web_search=disabled \
   -s $sandbox -C "$cwd" -o "$reply" - <"$tmp/prompt.md" >"$tmp/log" 2>&1
 rc=$?
-snap >"$tmp/after"
-if [ $mode != build ] && [ $mode != test ] && ! cmp -s "$tmp/before" "$tmp/after"; then
+check_changes && snap >"$tmp/after"
+if check_changes && ! cmp -s "$tmp/before" "$tmp/after"; then
   echo "CHANGED: files under $dir changed during the run (by Astra or by a parallel editor; not restored):"
   diff "$tmp/before" "$tmp/after" | sed -n 's/^[<>] \([^\t]*\).*/\1/p' | sort -u | head -20
   [ $rc -eq 0 ] && [ -s "$tmp/reply" ] && cp "$tmp/reply" "$out" && echo "Reply kept: $out"

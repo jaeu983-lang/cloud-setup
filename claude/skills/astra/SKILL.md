@@ -23,5 +23,5 @@ When to call: `~/.claude/CLAUDE.md`, Astra dispatch. Model and effort: `~/.claud
 
 Use only a successful reply. On exit 4, inspect unexpected changes before continuing.
 Any failure, missing tool, timeout or unusable reply triggers the fallback in CLAUDE.md, Astra dispatch.
-For design, diagnose and review in Claude-led, call a fresh read-only `opus-reviewer`. In Codex-led, a failed design, build or cause-finding `diagnose` follows 주도 모드 in CLAUDE.md; a failed review means `opus-reviewer` failed before it, so main checks by itself and says so. Otherwise, for read, test, verify and build use a fresh `worker`.
+For design, diagnose and review in Claude-led, call a fresh read-only `opus-reviewer`. In Codex-led, a failed design request (`read`), `build` or cause-finding `diagnose` follows 주도 모드 in CLAUDE.md; a failed review means `opus-reviewer` failed before it, so main checks by itself and says so. Otherwise, for read, test, verify and build use a fresh `worker`.
 A stopped build or test may leave changes in its worktree. Never rerun a reviewer from a reviewer.

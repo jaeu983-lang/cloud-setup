@@ -6,7 +6,7 @@ Level: L2  Parent: {{entry}}#documents
 
 Apply these principles during creation, revision and review.
 
-- **Markdown documents.** Check durable guides, specifications, rules, READMEs and instruction files such as {{entry}}. Exclude scratch notes, worker findings, generated reports and one-sentence edits.
+- **Markdown documents.** Check durable guides, specifications, rules, READMEs and instruction files such as {{entry}}. Exclude scratch notes, worker findings, generated reports and one-sentence edits that do not change meaning.
 - **Structures and operating rules.** Examine both individual components and their relationships, including agent definitions, roles, responsibilities, authority, workflows, evaluation criteria and verification procedures. Apply the Markdown procedures only to the documents describing the design.
 
 Follow {{entry}} for language and precedence. Avoid extra layers or procedures in simple designs or short, single-purpose files.
