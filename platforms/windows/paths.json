@@ -1,7 +1,5 @@
 {
-  "guide_path": "저장소 자리는 PC에서 `D:/Projects/guide_artifact_kit`이다. 없으면 프로젝트 옆에 guide_artifact_kit 저장소를 복제하고 5절 명령의 경로도 그 자리로 바꾼다.",
-  "guide_check": "D:/Projects/guide_artifact_kit/check.py",
-  "guide_feedback": "`guide_artifact_kit`",
+  "guide_root": {"claude": "$HOME/.claude", "codex": "$HOME/.codex"},
   "guide_shell": "powershell",
   "python": "py -3",
   "pdf_flag": " --pdf",

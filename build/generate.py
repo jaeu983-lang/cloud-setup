@@ -51,17 +51,20 @@ def files(agent, platform):
     values = {**json.loads(read("common/models.json")), **json.loads(read(folder + "/paths.json")),
               "entry": "CLAUDE.md" if claude else "AGENTS.md",
               "rules": "~/.claude" if claude else "$CODEX_HOME/rules",
-              "guide_source": "폴더" if cloud else "저장소",
-              "guide_template": "template_guide.html" if cloud else "template.html",
               "skills": "~/.claude/skills" if claude else "~/.agents/skills",
               "agent": agent, "target": platform,
               "report": "REPORTING.md",
               "research": "Long searches go to the investigation role." if claude else "Run long investigations directly or in a separate low-effort agent.",
               **CATALOG}
-    if cloud:
-        kit = values["guide_root"][agent] + "/guide_artifact_kit"
-        values["guide_path"] = values["guide_path"].format(kit=kit)
-        values["guide_check"] = kit + "/check.py" if claude else f'"{kit}/check.py"'
+    root = values["guide_root"][agent]
+    kit = root + "/guide_artifact_kit"
+    values["guide_path"] = f"`{kit}/`"
+    if not cloud and not claude:
+        values["guide_path"] = f"`$env:CODEX_HOME/guide_artifact_kit/`(기본 `{kit}/`)"
+        values["python"] = (f'$cx = if ($env:CODEX_HOME) {{ $env:CODEX_HOME }} else {{ "{root}" }}\n   '
+                            + values["python"])
+        kit = "$cx/guide_artifact_kit"
+    values["guide_check"] = kit + "/check.py" if cloud and claude else f'"{kit}/check.py"'
 
     def render(path):
         return PLACEHOLDER.sub(lambda m: values[m[1]], read(path)).rstrip() + "\n"
@@ -122,9 +125,7 @@ def build(agent, platform):
     installer = read("build/install.py")
     if platform == "cloud":
         pins["K-Dense-AI/scientific-agent-skills"] = CATALOG["scientific_agent_skills"]
-        pins["jaeu983-lang/cloud-setup"] = CATALOG["guide_kit"]
-    else:
-        installer = re.sub(r"(?ms)^ *# cloud only\n.*?^ *# end cloud only\n", "", installer)
+    pins["jaeu983-lang/cloud-setup"] = CATALOG["guide_kit"]
     legacy = json.loads(read(f"build/legacy-{agent}.json"))
     data = json.dumps([files(agent, platform), pins, legacy, agent, platform], ensure_ascii=False)
     payload = base64.b85encode(bz2.compress(data.encode())).decode()
