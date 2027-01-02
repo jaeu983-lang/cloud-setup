@@ -27,7 +27,7 @@ Skill마다 앞머리의 `license` 값이 따로 있고, 원본은 라이선스 
 | `uncertainty-and-units` | MIT | `283ed83bd1093ab0c0e3b8e70ba761626a5776f3` | Python 3.12+, pint, uncertainties, numpy, scipy |
 | `pytorch-lightning` | Apache-2.0 | `96de643634a688a0a42c998f016dd2239cc25cff` | Python 3.10+, lightning 2.6.6, PyTorch |
 | `transformers` | Apache-2.0 | `5d20c4c3519dfd14d390c87535362e861c06a56b` | Python 3.10+, PyTorch 2.5+, transformers 5.18.0 (모델은 Hub에서 내려받음, 비공개·제한 모델은 HF 토큰) |
-| `torch-geometric` | MIT | `5272619aaef1f1f6b65cc8f4ef64c7c2eabe130a` | Python 3.10+, PyTorch 2.9+, torch-geometric 2.8.0 |
+| `torch-geometric` | MIT | `5272619aaef1f1f6b65cc8f4ef64c7c2eabe130a` | Python 3.10+, PyTorch 2.9+, torch-geometric 2.8.0.post1 |
 | `stable-baselines3` | MIT | `bd7ded709b3585269840fd0aa6b25b6b1d53091c` | Python 3.10+, PyTorch 2.8+, stable-baselines3 2.9.0 |
 | `pufferlib` | MIT | `e615784aed12baad6dc22f582f22e95f5961024a` | Python 3.10+, PufferLib (학습은 C/CUDA 도구 필요) |
 | `scientific-brainstorming` | MIT | `79691529803f49d952985de98a30f67861b19007` | Python 3.11+ 표준 라이브러리 |
@@ -35,11 +35,11 @@ Skill마다 앞머리의 `license` 값이 따로 있고, 원본은 라이선스 
 | `scikit-survival` | MIT | `72bfb55036e631e04cc64accf76a15451d2a0c81` | Python 3.11+, scikit-survival 0.28.0 |
 | `umap-learn` | BSD-3-Clause | `18d50838d712bfc6099ab3cb9170a9abfcfecf79` | Python 3.9+, umap-learn |
 | `peer-review` | MIT | `c490df78961197e52fd2f1649853e62568b429ca` | Python 3.11+ 표준 라이브러리 |
-| `paper-lookup` | MIT | `4bcb431dc0046ed25fbadc6cbca861d0a71af310` | Python 3.11+ 표준 라이브러리, curl, 네트워크 (API 키 없이 동작) |
+| `paper-lookup` | MIT | `4bcb431dc0046ed25fbadc6cbca861d0a71af310` | Python 3.11+ 표준 라이브러리, curl, 네트워크 (대부분 키 없이 동작, CORE 전문은 키, Unpaywall은 이메일 필요) |
 
-읽기만 할 때는 설치할 것이 없다. 셋업은 위 라이브러리를 설치하지 않는다. 동봉 스크립트 중 `paper-lookup`은 공개 학술 API에 접속한다. 나머지에서는 네트워크 호출과 하위 프로세스 실행 코드를 찾지 못했다(문자열 검색이며 전체 코드 감사는 아니다).
+읽기만 할 때는 설치할 것이 없다. 셋업은 위 라이브러리를 설치하지 않는다. 동봉 스크립트 중 `paper-lookup`은 공개 학술 API에 접속한다. 나머지에서는 네트워크 호출과 외부 명령 실행 코드를 찾지 못했다. `pufferlib`의 성능 측정 스크립트는 선택하면 작업 프로세스를 띄운다(문자열 검색이며 전체 코드 감사는 아니다).
 
-Skill에는 산출물에 K-Dense 논문 인용을 넣으라는 절(`Citing Scientific Agent Skills`)이 있는 것이 있다. 지침은 사용자가 요청할 때만 넣도록 제한한다.
+23개 모두 산출물에 K-Dense 논문 인용을 넣으라는 절(`Citing Scientific Agent Skills`)이 있다. 지침은 사용자가 요청할 때만 넣도록 제한한다.
 
 ## 제외한 관련 Skill
 

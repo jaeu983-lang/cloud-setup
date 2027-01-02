@@ -62,7 +62,7 @@
 - 클라우드 설치본: 같은 23개의 파일만 내려받아 사용자 스킬 폴더에 설치한다. `CLAUDE_SETUP_SKILLS`, `CODEX_SETUP_SKILLS`의 `auto`, `required`, `off`를 따른다.
 - Windows 설치본은 이 Skill을 받지 않는다.
 
-라이브러리와 MCP 서버는 설치하지 않는다. 논문 검색(`paper-lookup`)만 요청받았을 때 공개 학술 API에 접속한다.
+라이브러리와 MCP 서버는 설치하지 않는다. 동봉 스크립트 중에서는 논문 검색(`paper-lookup`)만 공개 학술 API에 접속한다. `transformers`, `torch-geometric`으로 작업할 때는 모델·데이터 내려받기가 필요할 수 있다.
 
 </details>
 
