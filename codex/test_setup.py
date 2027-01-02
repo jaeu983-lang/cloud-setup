@@ -244,7 +244,9 @@ class Setup(unittest.TestCase):
         self.run_setup(False)
         self.assertFalse(self.root.exists())
         del self.env["CODEX_SETUP_SKILLS"]
-        self.assertEqual(self.run_setup().count("설치 생략"), 4)
+        output = self.run_setup()
+        self.assertEqual(output.count("설치 생략"), 5)
+        self.assertIn("jaeu983-lang/cloud-setup 다운로드 실패", output)
         self.assertTrue((self.root / "AGENTS.md").exists())
 
     @unittest.skipUnless(os.getenv("TEST_CODEX_SKILLS") == "1", "외부 다운로드 선택 시험")

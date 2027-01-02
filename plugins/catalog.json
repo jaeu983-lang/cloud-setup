@@ -12,6 +12,7 @@
     "ponytail-task-to-pr"
   ],
   "scientific_agent_skills": "cf1d86a151032053f89089b79f24642240b754cb",
+  "guide_kit": "ba3eac7f6a435fe4f23c9712c87a286a3a5a3503",
   "pocock": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
   "pocock_skills": [
     "diagnosing-bugs",

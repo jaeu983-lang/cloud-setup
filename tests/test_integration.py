@@ -71,15 +71,48 @@ class Shared(unittest.TestCase):
             self.assertTrue(link.is_symlink())
             self.assertEqual(link.resolve(), vendored / name)
 
-    def test_scientific_pin(self):
+    def test_cloud_pins(self):
         repo = "K-Dense-AI/scientific-agent-skills"
+        kit = "jaeu983-lang/cloud-setup"
         for agent, target in generate.TARGETS:
             payload = generate.build(agent, target).split("PAYLOAD = '''")[1].split("'''")[0]
             pins = json.loads(bz2.decompress(base64.b85decode(payload.replace("\n", ""))))[1]
             if target == "cloud":
                 self.assertEqual(pins.get(repo), generate.CATALOG["scientific_agent_skills"])
+                self.assertEqual(pins.get(kit), generate.CATALOG["guide_kit"])
             else:
                 self.assertNotIn(repo, pins)
+                self.assertNotIn(kit, pins)
+
+    def test_guide_kit(self):
+        source = generate.ROOT / "common/guide_artifact_kit"
+        archive = io.BytesIO()
+        with tarfile.open(fileobj=archive, mode="w") as tree:
+            tree.add(source, arcname="common/guide_artifact_kit")
+        pins = {"jaeu983-lang/cloud-setup": "pin"}
+        for agent, root, rule, path in (
+                ("claude", self.cl, "guide-writing.md", "~/.claude"),
+                ("codex", self.cx, "rules/guide-writing.md", "${CODEX_HOME:-$HOME/.codex}")):
+            self.env[agent.upper() + "_SETUP_SKILLS"] = "required"
+            args = generate.files(agent, "cloud"), pins, {}, agent, "cloud"
+            with self.subTest(agent=agent), patch.dict(os.environ, self.env, clear=True), \
+                    patch("subprocess.run", return_value=Mock(stdout=archive.getvalue())) as git, patch("sys.stdout"):
+                install.install(*args)
+                self.assertEqual(git.call_args.args[0][-2:], ["pin", "common/guide_artifact_kit/"])
+                kit = root / "guide_artifact_kit"
+                for file in source.rglob("*"):
+                    if file.is_file():
+                        self.assertEqual((kit / file.relative_to(source)).read_bytes(), file.read_bytes())
+                text = (root / rule).read_text(encoding="utf-8")
+                self.assertIn(path + "/guide_artifact_kit/check.py", text)
+                self.assertIn("기본 틀인 `template_guide.html`", text)
+                self.assertIn("`template.html`은 이전 양식", text)
+                self.assertNotIn("비공개 저장소", text)
+                edited = kit / "write.md"
+                edited.write_bytes(b"edited")
+                with self.assertRaisesRegex(SystemExit, "write.md"):
+                    install.install(*args)
+                self.assertEqual(edited.read_bytes(), b"edited")
 
     def test_scientific_selection(self):
         source = "scientific-agent-skills"
