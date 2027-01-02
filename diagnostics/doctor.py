@@ -19,6 +19,18 @@ ROOT = Path(__file__).resolve().parents[1]
 HOME = Path.home()
 
 
+def find_cli(name, home):
+    path = shutil.which(name)
+    if path or name != "claude":
+        return path or name
+    folder = home / ".claude/remote/ccd-cli"
+    try:
+        versions = (p for p in folder.iterdir() if not p.is_symlink() and p.is_file() and os.access(p, os.X_OK))
+        return str(max(versions, key=lambda p: p.stat().st_mtime_ns, default=name))
+    except OSError:
+        return name
+
+
 def run(*args, timeout=15, codex_home=None):
     # Avoid inheriting credentials, tracing and repository-specific Git settings.
     env = {k: v for k, v in os.environ.items()
@@ -27,7 +39,7 @@ def run(*args, timeout=15, codex_home=None):
     if codex_home:
         env["CODEX_HOME"] = codex_home
     # Windows only starts npm's .cmd shims by full path.
-    args = (shutil.which(args[0]) or args[0], *args[1:])
+    args = (find_cli(args[0], HOME), *args[1:])
     try:
         result = subprocess.run(args, cwd=HOME, stdin=subprocess.DEVNULL, capture_output=True,
                                 env=dict(env, GIT_TERMINAL_PROMPT="0"), timeout=timeout)
@@ -39,9 +51,10 @@ def run(*args, timeout=15, codex_home=None):
 
 
 def cli(name):
-    if not shutil.which(name):
+    path = find_cli(name, HOME)
+    if path == name and not shutil.which(name):
         return "missing"
-    version = run(name, "--version")
+    version = run(path, "--version")
     match = re.search(r"\d+\.\d+\.\d+(?:-[\w.]+)?", version or "")
     if not match:
         return "invalid"
