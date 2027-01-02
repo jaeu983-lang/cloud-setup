@@ -13,6 +13,7 @@ import tempfile
 
 
 POCOCK = "mattpocock/skills"
+SCIENTIFIC = "K-Dense-AI/scientific-agent-skills"
 # Wording changes to pinned pstack skills. codex/test_setup.py checks that they still apply.
 EDITS = {
     "how": [("Spawn one read-only", "When a few files answer the question, explore and explain it yourself, using the brief below as the "
@@ -102,9 +103,24 @@ def skill_files(repo, pin, policy, legacy):
                 env=dict(env, GIT_TERMINAL_PROMPT="0")).stdout
 
         git("init", "-q")
+        url = f"https://github.com/{repo}.git"
+        source = repo.split("/")[1]
+        license_name = "LICENSE.md" if repo == SCIENTIFIC else "LICENSE"
+        paths = [license_name, "skills"]
+        if repo == SCIENTIFIC:
+            git("remote", "add", "origin", url)
+            paths = [license_name] + ["skills/" + name for (src, name), state in policy.items()
+                                      if src == source and state == "invocable"]
         for wait in (2, 5, None):  # A skipped download would stay in the cached environment for days.
             try:
-                git("fetch", "-q", "--depth=1", f"https://github.com/{repo}.git", pin)
+                if repo == SCIENTIFIC:
+                    git("fetch", "-q", "--depth=1", "--filter=blob:none", "origin", pin)
+                    tree = git("ls-tree", "-r", pin, "--", *paths)
+                    oids = [line.split()[2].decode() for line in tree.splitlines()]
+                    git("-c", "fetch.negotiationAlgorithm=noop", "fetch", "-q", "--no-tags",
+                        "--no-write-fetch-head", "--filter=blob:none", "origin", *oids)
+                else:
+                    git("fetch", "-q", "--depth=1", url, pin)
                 break
             except subprocess.CalledProcessError:
                 if wait is None:
@@ -112,9 +128,8 @@ def skill_files(repo, pin, policy, legacy):
                 time.sleep(wait)
         if repo == POCOCK:
             return pocock_files(git, pin, policy)
-        archive = git("archive", "--format=tar", pin, "skills", "LICENSE")
+        archive = git("archive", "--format=tar", pin, *paths)
     result = {}
-    source = repo.split("/")[1]
     with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as tree:
         for item in tree:
             if item.isdir():
@@ -122,16 +137,20 @@ def skill_files(repo, pin, policy, legacy):
             path = Path(item.name)
             if not item.isfile() or path.is_absolute() or ".." in path.parts:
                 raise ValueError("잘못된 스킬 경로")
-            if item.name == "LICENSE":
-                name = "rules/licenses/" + repo.split("/")[1]
+            if item.name == license_name:
+                name = "rules/licenses/" + source
             elif len(path.parts) >= 3 and path.parts[0] == "skills":
                 skill = path.parts[1]
+                if repo == SCIENTIFIC and "skills/" + skill not in paths:
+                    continue
                 if skill == "setup-pstack" or policy.get((source, skill)) == "off":
                     continue
                 name = ".agents/" + item.name
             else:
                 continue
             result[name] = tree.extractfile(item).read()
+    if repo == SCIENTIFIC:
+        return result
     for name in list(result):
         if not name.endswith("/SKILL.md"):
             continue

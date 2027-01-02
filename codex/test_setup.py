@@ -244,7 +244,7 @@ class Setup(unittest.TestCase):
         self.run_setup(False)
         self.assertFalse(self.root.exists())
         del self.env["CODEX_SETUP_SKILLS"]
-        self.assertEqual(self.run_setup().count("설치 생략"), 3)
+        self.assertEqual(self.run_setup().count("설치 생략"), 4)
         self.assertTrue((self.root / "AGENTS.md").exists())
 
     @unittest.skipUnless(os.getenv("TEST_CODEX_SKILLS") == "1", "외부 다운로드 선택 시험")
@@ -256,6 +256,7 @@ class Setup(unittest.TestCase):
         self.run_setup()
         self.assertIn("신규 0개", self.run_setup())
         skills = self.home / ".agents/skills"
+        self.assertTrue((skills / "aeon/SKILL.md").is_file())
         self.assertTrue((skills / "poteto-mode/playbooks/bug-fix.md").is_file())
         self.assertFalse((skills / "setup-pstack").exists())
         self.assertIn("When a few files answer the question, explore and explain it yourself",

@@ -1,4 +1,5 @@
 """Offline checks for shared rules, failure handling and installer recovery."""
+import base64
 import io
 import json
 import os
@@ -10,6 +11,7 @@ import tarfile
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
+import zlib
 
 from build import generate, install
 
@@ -60,6 +62,56 @@ class Shared(unittest.TestCase):
                          {k for k, v in skills.items() if v["source"] == "backnotprop/pstack"})
         self.assertEqual({r[0] for r in rows if r[1] == "ponytail"},
                          set(generate.CATALOG["ponytail_skills"]))
+        vendored = generate.ROOT / ".agents/skills"
+        names = [r[0] for r in rows if r[1] == "scientific-agent-skills"]
+        self.assertCountEqual(names, [p.name for p in vendored.iterdir() if p.is_dir()])
+        self.assertTrue(all(r[2] == "invocable" for r in rows if r[1] == "scientific-agent-skills"))
+        for name in names:
+            link = generate.ROOT / ".claude/skills" / name
+            self.assertTrue(link.is_symlink())
+            self.assertEqual(link.resolve(), vendored / name)
+
+    def test_scientific_pin(self):
+        repo = "K-Dense-AI/scientific-agent-skills"
+        for agent, target in generate.TARGETS:
+            payload = generate.build(agent, target).split("PAYLOAD = '''")[1].split("'''")[0]
+            pins = json.loads(zlib.decompress(base64.b85decode(payload.replace("\n", ""))))[1]
+            if target == "cloud":
+                self.assertEqual(pins.get(repo), generate.CATALOG["scientific_agent_skills"])
+            else:
+                self.assertNotIn(repo, pins)
+
+    def test_scientific_selection(self):
+        source = "scientific-agent-skills"
+        policy = {(source, "aeon"): "invocable", (source, "other"): "user-only", ("pstack", "how"): "invocable"}
+        archive = io.BytesIO()
+        files = {"LICENSE.md": b"MIT", "skills/aeon/SKILL.md": b"original\n",
+                 "skills/aeon/scripts/example.py": b"\x00\xff", "skills/other/SKILL.md": b"skip"}
+        with tarfile.open(fileobj=archive, mode="w") as tree:
+            for name, body in files.items():
+                item = tarfile.TarInfo(name)
+                item.size = len(body)
+                tree.addfile(item, io.BytesIO(body))
+
+        def run(args, **_):
+            if "ls-tree" in args:
+                return Mock(stdout=b"100644 blob abc\tLICENSE.md\n100644 blob def\tskills/aeon/SKILL.md\n"
+                                   b"100644 blob fed\tskills/aeon/scripts/example.py\n")
+            return Mock(stdout=archive.getvalue())
+
+        with patch("subprocess.run", side_effect=run) as git:
+            result = install.skill_files("K-Dense-AI/" + source, "pin", policy, {})
+        self.assertEqual(result, {"rules/licenses/" + source: b"MIT", ".agents/skills/aeon/SKILL.md": b"original\n",
+                                  ".agents/skills/aeon/scripts/example.py": b"\x00\xff"})
+        commands = [call.args[0] for call in git.call_args_list]
+        fetches = [cmd for cmd in commands if "fetch" in cmd]
+        self.assertEqual([cmd[cmd.index("origin") + 1:] for cmd in fetches], [["pin"], ["abc", "def", "fed"]])
+        for cmd in fetches:
+            self.assertIn("--filter=blob:none", cmd)
+        paths = ["LICENSE.md", "skills/aeon"]
+        for op, expected in (("ls-tree", ["--", *paths]), ("archive", paths)):
+            cmd, = [cmd for cmd in commands if op in cmd]
+            self.assertEqual(cmd[cmd.index("pin") + 1:], expected)
 
     def test_new_skill_requires_opt_in(self):
         archive = io.BytesIO()
@@ -95,8 +147,9 @@ class Shared(unittest.TestCase):
         self.setup_bundle()
         report = self.doctor(self.cl)["report"]
         cfg = self.cl / "settings.json"
-        with patch.dict(report.__globals__, plugin=lambda: "enabled", cli=lambda _: "test"), patch("builtins.print"):
+        with patch.dict(report.__globals__, plugin=lambda: "enabled", cli=lambda _: "test"), patch("builtins.print") as output:
             self.assertEqual(report(), 0)
+            output.assert_any_call("claude", "core=ok", "skills=1/84")
             original = cfg.read_bytes()
             cfg.write_text(json.dumps(dict(json.loads(original), hooks={})))
             self.assertEqual(report(), 1)

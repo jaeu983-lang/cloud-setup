@@ -113,6 +113,8 @@ def build(agent, platform):
     if agent == "codex":
         pins["DietrichGebert/ponytail"] = CATALOG["ponytail"]
     pins["mattpocock/skills"] = CATALOG["pocock"]
+    if platform == "cloud":
+        pins["K-Dense-AI/scientific-agent-skills"] = CATALOG["scientific_agent_skills"]
     legacy = json.loads(read(f"build/legacy-{agent}.json"))
     data = json.dumps([files(agent, platform), pins, legacy, agent, platform], ensure_ascii=False)
     payload = base64.b85encode(zlib.compress(data.encode(), 9)).decode()

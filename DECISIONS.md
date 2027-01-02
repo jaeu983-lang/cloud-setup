@@ -2,7 +2,12 @@
 
 이전 결정은 kairos의 `DECISIONS.md`에 있다.
 
+<<<<<<< HEAD
 - 2027-01-02 (사용자) 설명서 작성 규칙의 문체를 재경부 양식 개조식(□ ○ – •, 명사형 맺음)으로 바꾼다. `common/user-guide-writing.md` 4절의 "~합니다" 문장과 `guide_artifact_kit/write.md`의 □ ○·명사형을 쓰지 않던 규칙을 대체한다. (구현) 문체는 이미 있는 설명서의 꼴보다 앞서고, 고칠 때 문서 전체를 옮긴다. 양식 원본은 비공개 `report-writing`에 두고 공개 저장소에는 가리키는 줄과 최소 항목만 둔다.
+=======
+- 2027-01-02 (사용자) K-Dense scientific-agent-skills에서 수학·통계·계량경제·머신러닝·시계열·가설 생성·과학적 비판·실험 설계 Skill을 골라 이 저장소에 프로젝트 단위로 설치하고 셋업도 바꾼다. 외부 API, MCP, 라이브러리는 설치하지 않는다. (구현) 12개를 원본 그대로 `.agents/skills`에 두고 `.claude/skills`는 링크한다. "셋업 변경"은 두 클라우드 설치본이 같은 12개를 사용자 스킬 폴더에도 설치하는 것으로 해석했다. Windows는 바꾸지 않는다.
+- 2027-01-02 (사용자) 과학 Skill에 딥러닝·강화학습(`pytorch-lightning`, `transformers`, `torch-geometric`, `stable-baselines3`, `pufferlib`), `scientific-brainstorming`, `pymoo`, `scikit-survival`, `umap-learn`, 논문 검색을 더한다. (구현) 논문 검색은 키 없이 동작하는 `paper-lookup`만 넣는다. 앞서 권한 `peer-review`도 함께 넣어 23개가 된다.
+>>>>>>> origin/main
 - 2027-01-01 (사용자) Claude Code에 세션의 모드를 기억하는 훅을 둔다. (구현) 상태 파일을 만들지 않고 대화 기록에서 Claude가 쓴 마지막 `모드: … 주도` 줄을 읽는다. 사용자 문장을 직접 해석하면 부정문과 인용을 전환으로 오인하고 Astra 장애로 인한 전환을 놓친다. Codex 클라우드는 로컬 훅을 지원하지 않아 제외한다.
 - 2027-01-01 (사용자) 두 도구에 "클로드 주도"와 "코덱스 주도" 모드를 둔다. 말로 바꾸고 그 세션에만 적용한다. 기본은 Claude Code가 클로드 주도, Codex가 코덱스 주도다. 코덱스 주도에서는 Astra High가 설계·구현·원인 분석을, Opus Low가 반론과 검토를 맡고 실패하면 별도 Astra High가 검토한다. 2026-12-27의 "Claude Code 주 작업은 Opus, 검토는 Astra"와 "Codex 독립 검토만 Opus"는 각 도구의 기본 모드에만 남는다.
 - 2027-01-01 (사용자) Codex의 기본 강도를 High로 올린다. 2026-12-27의 "Codex 주 작업은 Astra 6.3 Low"를 대체한다.
