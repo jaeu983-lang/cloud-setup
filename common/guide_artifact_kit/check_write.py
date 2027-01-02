@@ -5,7 +5,7 @@
   --words를 주지 않으면 문서 옆의 words.tsv가 있을 때 그것을 읽는다.
 - 출력: 줄번호  규칙  내용. 걸린 것이 있으면 종료 코드 1.
 - 알림이지 강제가 아니다. 뜻을 읽어야 하는 규칙(합침, 그림과 겹침)은 write.md를 보고 사람이 고친다.
-- 휴리스틱(거짓 경보 있음): line.conn, paren.inline, line.chain, line.dup, arrow.cond, word.banned 일부.
+- 휴리스틱(거짓 경보 있음): line.conn, paren.inline, line.chain, line.dup, arrow.cond, box.meta, word.banned 일부.
 """
 import html
 import re
@@ -83,7 +83,7 @@ ARROW_COND = re.compile(r"→[^→]{0,20}(으면|이면|없으면|있으면)")
 CHAIN_FRAG = re.compile(r"「([^」]*)」")
 VERB_END = re.compile(r"(다|해|하여|되어|며)$")
 BOX_BAD = re.compile(r"^□(?!\s*\[)|^□\s*\[\s*\d|\bW\d{2}\b")
-BOX_META = re.compile(r"^(?:\*\*|__)?□.*(?:안내함|설명함|소개함)(?:\*\*|__)?$")
+BOX_META = re.compile(r"^□.*(?:안내|설명|소개)함?\.?$")
 MARKS = "□◇○–•※"
 GUIDE_LINE = re.compile(r"""<p\b[^>]*\sclass=["'](round|dash|dot|term|limit)["'][^>]*>""")
 
@@ -135,7 +135,8 @@ def lines_of(path):
                 elif t.startswith("#"):
                     yield n, "head", t.lstrip("# ").strip()
                 else:
-                    yield n, "line" if t[:1] in MARKS else "text", t
+                    bare = re.sub(r"^(\*\*|__)(□.*)\1$", r"\2", t)  # 네모 줄은 전체를 굵게 씀
+                    yield n, "line" if bare[:1] in MARKS else "text", bare
 
 
 def criteria_checks(text):
@@ -228,8 +229,8 @@ def check(path, extra=None, max_len=70):
             continue
         if kind == "title":
             continue
-        if kind in ("line", "text") and BOX_META.match(t):
-            hits.append((n, "box.meta", "네모에는 누가 무엇을 하는지 또는 절의 결론을 씀"))
+        if kind == "line" and BOX_META.match(t):
+            hits.append((n, "box.meta", "네모에는 누가 무엇을 하는지 또는 절의 결론을 씀(사람이나 도구가 주어면 넘김)"))
         if kind != "line":
             continue
         if len(t) > max_len:
@@ -321,15 +322,15 @@ def selftest():
         ("ref.section", r("l1", "○", "<strong>(참조)</strong> 5 절은 이미 있음"), ok1),
         ("line.long", r("l1", "○", "<strong>(길이)</strong> " + "가" * 80), ok1),
         ("head.verbal", "<h2>하지 않는 일과 한계</h2>\n", "<h2>제외 범위와 한계</h2>\n"),
-        ("head.verbal", r("l0", "□", "[하는 것] 소개"), r("l0", "□", "[제외 범위] 소개")),
-        ("box.num", r("l0", "□", "1. 개요"), r("l0", "□", "[개요] 소개")),
-        ("box.num", r("l0", "□", "[W05] 개요"), r("l0", "□", "[개요] 소개")),
+        ("head.verbal", r("l0", "□", "[하는 것] 범위"), r("l0", "□", "[제외 범위] 범위")),
+        ("box.num", r("l0", "□", "1. 개요"), r("l0", "□", "[개요] 범위")),
+        ("box.num", r("l0", "□", "[W05] 개요"), r("l0", "□", "[개요] 범위")),
         ("box.meta", "<h3>□ <strong>[신청]</strong> 신청 방법을 안내함</h3>",
          "<h3>□ <strong>[신청]</strong> 신청자가 휴가 날짜와 종류를 적음</h3>"),
         ("box.meta", r("l0", "□", "[구분] 휴가 종류를 설명함"), r("l0", "□", "[구분] 하루 휴가는 연차임")),
         ("bold.name", r("l1", "○", "(범위) 굵지 않음"), ok1),
         ("bold.name", r("l2", "–", "이름: 밑줄 없음"), r("l2", "–", "<strong><u>이름</u></strong>: 밑줄 있음")),
-        ("box.num", '<h3 id="신청">□ <strong>[1. 신청]</strong> 안내</h3>', '<h3>□ <strong>[신청]</strong> 안내</h3>'),
+        ("box.num", '<h3 id="신청">□ <strong>[1. 신청]</strong> 안내</h3>', '<h3>□ <strong>[신청]</strong> 절차</h3>'),
         ("line.long", circle.replace("근무일", "가" * 80), circle),
         ("line.conn", dash.replace("시간대 기재", "작성하고 확인하며 신청"), dash),
         ("paren.inline", '<p class="dot">• 반차(오후) 선택</p>', '<p class="dot">• 오후 반차 선택</p>'),
@@ -371,6 +372,8 @@ def selftest():
     assert "box.meta" in codes("□ [신청] 신청 방법을 소개함", "t.md")
     assert "box.meta" in codes("**□ [신청] 신청 방법을 안내함**", "t.md")
     assert "box.meta" not in codes("**□ [신청] 신청자가 휴가 날짜와 종류를 적음**\n○ (문의) 담당자가 안내함", "t.md")
+    assert "box.num" in codes("**□ 1. 개요**\n", "t.md")  # 굵게 감싼 네모 줄도 다른 검사를 받음
+    assert "box.meta" in codes("□ [신청] 신청 방법 안내", "t.md")
     assert "diamond.min" in codes("◇ 묶음\n○ (하나) 내용\n", "t.md")
     assert "diamond.min" not in codes("◇ 묶음\n○ (하나) 내용\n○ (둘) 내용\n", "t.md")
     # 예시 칸이 아닌 설명 ○ 줄의 꼬리표 한 번 언급은 걸리지 않음
