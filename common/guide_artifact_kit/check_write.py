@@ -84,6 +84,7 @@ CHAIN_FRAG = re.compile(r"「([^」]*)」")
 VERB_END = re.compile(r"(다|해|하여|되어|며)$")
 BOX_BAD = re.compile(r"^□(?!\s*\[)|^□\s*\[\s*\d|\bW\d{2}\b")
 MARKS = "□◇○–•※"
+GUIDE_LINE = re.compile(r"""<p\b[^>]*\sclass=["'](round|dash|dot|term|limit)["'][^>]*>""")
 
 
 def lines_of(path):
@@ -107,7 +108,8 @@ def lines_of(path):
             for cell in re.findall(r'<div class="oc[^"]*">.*?<span>(.*?)</span>', l):
                 yield n, "cell", html.unescape(re.sub(r"<[^>]+>", "", cell)).strip()
             text = html.unescape(re.sub(r"<[^>]+>", "", l)).strip()
-            if re.search(r'class="r l[0-3]', l):
+            if (re.search(r'class="r l[0-3]', l) or GUIDE_LINE.search(l)
+                    or (text.startswith("□") and re.search(r"<h3\b", l))):
                 kind = "line"
             elif re.search(r"<h[23][ >]", l):
                 kind = "head"
@@ -176,7 +178,14 @@ def html_raw_checks(path):
             hits.append((n, "bold.name", "동그라미 앞 (이름)은 굵게(<strong>)"))
         if 'class="r l2"' in l and re.search(r"</b>[^:]*:", l) and "<strong><u>" not in l:
             hits.append((n, "bold.name", "찍 앞 이름:은 굵게 + 밑줄(<strong><u>)"))
-        if 'class="r l1"' in l and 'class="n"' in l:
+        guide = GUIDE_LINE.search(l)
+        if guide and guide[1] == "round" and not re.match(r"\s*○\s*<b>\(", l[guide.end():]):
+            hits.append((n, "bold.name", "동그라미 앞 (이름)은 굵게(<b>)"))
+        if guide and guide[1] == "dash":
+            body = l[guide.end():]
+            if ":" in re.sub(r"<[^>]+>", "", body) and not re.match(r'\s*–\s*<b class="n">[^<]+</b>\s*:', body):
+                hits.append((n, "bold.name", '찍 앞 이름:은 굵게 + 밑줄(<b class="n">)'))
+        if ('class="r l1"' in l or (guide and guide[1] == "round")) and 'class="n"' in l:
             hits.append((n, "circle.jobs", "동그라미에 일 이름 칩: 아래 '– 일:' 줄로 내림(write.md 동그라미 몫)"))
         if re.search(r'<(?!p\b)\w+[^>]*class="[^"]*\br\b', l) and 'p.r{' not in text:
             hits.append((n, "css.rscope", "p 밖에 r 꾸밈: 줄 규칙을 p.r로만 걺(figure.md 줄 꾸밈 이름)"))
@@ -290,6 +299,8 @@ def selftest():
         return f'<p class="r {cls}"><b>{mark}</b>{inner}</p>\n'
 
     ok1 = r("l1", "○", "<strong>(범위)</strong> 사용자는 1단계와 6단계만 참여")
+    circle = '<p class="round">○ <b>(신청일)</b> 근무일에만 신청 가능</p>'
+    dash = '<p class="dash">– <b class="n">반차</b>: 시간대 기재</p>'
     cases = [  # (code, 걸리는 조각, 안 걸리는 짝)
         ("word.banned", r("l1", "○", "<strong>(주체)</strong> 기계가 진행"), ok1),
         ("word.banned", r("l1", "○", "<strong>(구조)</strong> 뼈대를 먼저 잡음"), ok1),
@@ -312,6 +323,15 @@ def selftest():
         ("box.num", r("l0", "□", "[W05] 개요"), r("l0", "□", "[개요] 소개")),
         ("bold.name", r("l1", "○", "(범위) 굵지 않음"), ok1),
         ("bold.name", r("l2", "–", "이름: 밑줄 없음"), r("l2", "–", "<strong><u>이름</u></strong>: 밑줄 있음")),
+        ("box.num", '<h3 id="신청">□ <strong>[1. 신청]</strong> 안내</h3>', '<h3>□ <strong>[신청]</strong> 안내</h3>'),
+        ("line.long", circle.replace("근무일", "가" * 80), circle),
+        ("line.conn", dash.replace("시간대 기재", "작성하고 확인하며 신청"), dash),
+        ("paren.inline", '<p class="dot">• 반차(오후) 선택</p>', '<p class="dot">• 오후 반차 선택</p>'),
+        ("line.long", '<p class="term">※ ' + "가" * 80 + '</p>', '<p class="term">※ 부재 인원의 뜻</p>'),
+        ("line.long", '<p class="limit">* ' + "가" * 80 + '</p>', '<p class="limit">* 공휴일 제외</p>'),
+        ("bold.name", '<p class="round">○ (신청일) 근무일에만 신청 가능</p>', circle),
+        ("bold.name", '<p class="dash">– 반차: 시간대 기재</p>', dash),
+        ("circle.jobs", circle.replace("근무일", '<b class="n">근무일</b>'), circle),
         ("line.conn", r("l1", "○", "<strong>(연결)</strong> 보내면 받아 하고 읽으며 씀"), ok1),
         ("paren.inline", r("l1", "○", "<strong>(범위)</strong> 1단계(주제 설정)만 참여"), ok1),
         ("tag.inline", "<pre>최근 평균은 ⟦E13⟧</pre>\n", r("l1", "○", "<strong>(값)</strong> 근거 번호(⟦E12⟧)를 붙임")),
