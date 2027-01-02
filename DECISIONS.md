@@ -5,6 +5,7 @@
 - 2027-01-02 (사용자) 설치에서 걸리는 부분, 지침 충돌, 오류, 비효율을 고쳐 PR로 병합한다. (구현) 설치본은 과학 Skill의 `allowed-tools` 줄을 빼고 깐다. 그 줄은 Skill이 켜진 동안 명령 실행과 파일 수정을 확인 없이 허용한다. 저장소의 `.agents/skills` 원본은 그대로 둔다.
 - 2027-01-02 (구현) 모드 훅은 대화 기록을 끝에서부터 읽는다. `claude`가 PATH에 없으면 데스크톱 원격 CLI 폴더에서 찾는다. 설치기는 자기가 관리하는 훅의 실행 조건이 다르면 고친다. 설치본 압축은 크기 한도(65,536바이트)의 여유를 위해 bz2를 쓴다.
 
+- 2027-01-02 (사용자) Claude 클라우드에는 과학 Skill이 쓰는 라이브러리를 새 환경마다 자동 설치한다. PC와 Skill 원본은 그대로 둔다. (구현) Default 환경의 설치 스크립트가 버전을 고정해 설치하고 실패해도 세션을 막지 않는다. `pufferlib`은 GPU용 PyTorch를 끌어와 뺀다. Codex 클라우드와 `setup.sh`는 바꾸지 않았다. Skill 안의 설치 명령을 에이전트가 자동 실행하지 않는 규칙은 유지한다.
 - 2027-01-02 (사용자) 설명서 작성 규칙의 문체를 재경부 양식 개조식(□ ○ – •, 명사형 맺음)으로 바꾼다. `common/user-guide-writing.md` 4절의 "~합니다" 문장과 `guide_artifact_kit/write.md`의 □ ○·명사형을 쓰지 않던 규칙을 대체한다. (구현) 문체는 이미 있는 설명서의 꼴보다 앞서고, 고칠 때 문서 전체를 옮긴다. 양식 원본은 비공개 `report-writing`에 두고 공개 저장소에는 가리키는 줄과 최소 항목만 둔다.
 - 2027-01-02 (사용자) K-Dense scientific-agent-skills에서 수학·통계·계량경제·머신러닝·시계열·가설 생성·과학적 비판·실험 설계 Skill을 골라 이 저장소에 프로젝트 단위로 설치하고 셋업도 바꾼다. 외부 API, MCP, 라이브러리는 설치하지 않는다. (구현) 12개를 원본 그대로 `.agents/skills`에 두고 `.claude/skills`는 링크한다. "셋업 변경"은 두 클라우드 설치본이 같은 12개를 사용자 스킬 폴더에도 설치하는 것으로 해석했다. Windows는 바꾸지 않는다.
 - 2027-01-02 (사용자) 과학 Skill에 딥러닝·강화학습(`pytorch-lightning`, `transformers`, `torch-geometric`, `stable-baselines3`, `pufferlib`), `scientific-brainstorming`, `pymoo`, `scikit-survival`, `umap-learn`, 논문 검색을 더한다. (구현) 논문 검색은 키 없이 동작하는 `paper-lookup`만 넣는다. 앞서 권한 `peer-review`도 함께 넣어 23개가 된다.
