@@ -143,6 +143,7 @@ py -3 -X utf8 -I "$cx/bin/doctor.py"
 
 - 설치 위치는 Claude Code의 `~/.claude`, Codex의 `CODEX_HOME`(기본 `~/.codex`) 및 `~/.agents/skills`다. 새 Claude 스킬은 `~/.claude/skills`에 둔다.
 - 이전 배포본과 일치하거나 마지막 설치 기록(`.cloud-setup-manifest.json`)과 같은 관리 파일만 갱신한다. 줄바꿈과 UTF-8 BOM 차이는 허용한다. 기존 Claude 클라우드가 만든 표준 pstack 링크는 보존하고 그 경로를 통해 쓰지 않는다.
+- 이름을 바꾼 `user-guide-writing.md`는 설치본이 깐 내용 그대로면 `.md.bak`로 옮기고, 사용자가 고쳤으면 남기고 알린다.
 - 사용자 편집본이나 예상 밖 링크가 있으면 파일을 쓰기 전에 중단한다. 차이를 검토하고 필요한 내용을 별도로 보관한 뒤 다시 실행한다. 파일 쓰기 실패 시 이번에 쓴 설정을 되돌린다. 외부 프로그램과 플러그인 설치는 별도 단계다.
 - Claude 설정은 지정한 모델과 강도를 적용하고 다른 옵션·훅을 보존한다(설치기가 넣은 훅만 담긴 그룹의 실행 조건은 설치본 값으로 되돌리고 알린다). Codex는 이전 설치본의 모델 설정이나 누락된 키를 갱신한다. 사용자가 다른 모델을 지정했다면 중단한다.
 - 외부 스킬은 기본적으로 다운로드 실패 시 생략한다. `CLAUDE_SETUP_SKILLS` 또는 `CODEX_SETUP_SKILLS`에 `required`를 지정하면 실패 시 중단하고 `off`면 받지 않는다. `CLAUDE_SETUP_TOOLS=off`는 Claude 클라우드의 외부 도구 설치, `CODEX_SETUP_CLAUDE=off`는 Codex의 검토용 CLI 설치를 생략한다.

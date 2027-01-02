@@ -144,7 +144,7 @@ def report():
     required = [entry, "bin/doctor.py", prefix + "astra/SKILL.md"]
     folder = "rules/" if codex else ""
     required += [folder + f for f in ("WORKFLOW.md", "REPORTING.md", "skills-policy.tsv",
-                 "md-structure-principles.md", "user-guide-writing.md")]
+                 "md-structure-principles.md", "guide-writing.md")]
     if codex:
         required += ["bin/opus_review.py", prefix + "astra/agents/openai.yaml"]
     else:
