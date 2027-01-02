@@ -135,7 +135,8 @@ def lines_of(path):
                 elif t.startswith("#"):
                     yield n, "head", t.lstrip("# ").strip()
                 else:
-                    yield n, "line" if t[:1] in MARKS else "text", t
+                    bare = re.sub(r"^(\*\*|__)(□.*)\1$", r"\2", t)  # 네모 줄은 전체를 굵게 씀
+                    yield n, "line" if bare[:1] in MARKS else "text", bare
 
 
 def criteria_checks(text):
@@ -366,6 +367,8 @@ def selftest():
     # 마름모: 동그라미 둘 미만이면 걸리고 둘이면 안 걸림(md)
     assert "box.num" not in codes("□ [꼴] 공문서 개조식\n", "t.md")  # 마크다운 □ 뒤 공백
     assert "box.num" in codes("□ 1. 개요\n", "t.md")
+    bold = codes("**□ 1. 개요**\n**□ [신청] 신청 방법을 안내함**\n", "t.md")  # 굵게 감싼 네모 줄
+    assert "box.num" in bold and "box.self" in bold, bold
     assert "diamond.min" in codes("◇ 묶음\n○ (하나) 내용\n", "t.md")
     assert "diamond.min" not in codes("◇ 묶음\n○ (하나) 내용\n○ (둘) 내용\n", "t.md")
     # 예시 칸이 아닌 설명 ○ 줄의 꼬리표 한 번 언급은 걸리지 않음
