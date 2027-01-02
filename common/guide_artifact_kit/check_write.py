@@ -83,6 +83,7 @@ ARROW_COND = re.compile(r"→[^→]{0,20}(으면|이면|없으면|있으면)")
 CHAIN_FRAG = re.compile(r"「([^」]*)」")
 VERB_END = re.compile(r"(다|해|하여|되어|며)$")
 BOX_BAD = re.compile(r"^□(?!\s*\[)|^□\s*\[\s*\d|\bW\d{2}\b")
+BOX_META = re.compile(r"^(?:\*\*|__)?□.*(?:안내함|설명함|소개함)(?:\*\*|__)?$")
 MARKS = "□◇○–•※"
 GUIDE_LINE = re.compile(r"""<p\b[^>]*\sclass=["'](round|dash|dot|term|limit)["'][^>]*>""")
 
@@ -227,6 +228,8 @@ def check(path, extra=None, max_len=70):
             continue
         if kind == "title":
             continue
+        if kind in ("line", "text") and BOX_META.match(t):
+            hits.append((n, "box.meta", "네모에는 누가 무엇을 하는지 또는 절의 결론을 씀"))
         if kind != "line":
             continue
         if len(t) > max_len:
@@ -321,6 +324,9 @@ def selftest():
         ("head.verbal", r("l0", "□", "[하는 것] 소개"), r("l0", "□", "[제외 범위] 소개")),
         ("box.num", r("l0", "□", "1. 개요"), r("l0", "□", "[개요] 소개")),
         ("box.num", r("l0", "□", "[W05] 개요"), r("l0", "□", "[개요] 소개")),
+        ("box.meta", "<h3>□ <strong>[신청]</strong> 신청 방법을 안내함</h3>",
+         "<h3>□ <strong>[신청]</strong> 신청자가 휴가 날짜와 종류를 적음</h3>"),
+        ("box.meta", r("l0", "□", "[구분] 휴가 종류를 설명함"), r("l0", "□", "[구분] 하루 휴가는 연차임")),
         ("bold.name", r("l1", "○", "(범위) 굵지 않음"), ok1),
         ("bold.name", r("l2", "–", "이름: 밑줄 없음"), r("l2", "–", "<strong><u>이름</u></strong>: 밑줄 있음")),
         ("box.num", '<h3 id="신청">□ <strong>[1. 신청]</strong> 안내</h3>', '<h3>□ <strong>[신청]</strong> 안내</h3>'),
@@ -362,6 +368,9 @@ def selftest():
     # 마름모: 동그라미 둘 미만이면 걸리고 둘이면 안 걸림(md)
     assert "box.num" not in codes("□ [꼴] 공문서 개조식\n", "t.md")  # 마크다운 □ 뒤 공백
     assert "box.num" in codes("□ 1. 개요\n", "t.md")
+    assert "box.meta" in codes("□ [신청] 신청 방법을 소개함", "t.md")
+    assert "box.meta" in codes("**□ [신청] 신청 방법을 안내함**", "t.md")
+    assert "box.meta" not in codes("**□ [신청] 신청자가 휴가 날짜와 종류를 적음**\n○ (문의) 담당자가 안내함", "t.md")
     assert "diamond.min" in codes("◇ 묶음\n○ (하나) 내용\n", "t.md")
     assert "diamond.min" not in codes("◇ 묶음\n○ (하나) 내용\n○ (둘) 내용\n", "t.md")
     # 예시 칸이 아닌 설명 ○ 줄의 꼬리표 한 번 언급은 걸리지 않음
