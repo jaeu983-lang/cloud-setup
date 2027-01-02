@@ -115,10 +115,10 @@ class Shared(unittest.TestCase):
                         self.assertEqual((kit / file.relative_to(source)).read_bytes(), file.read_bytes())
                 text = (root / rule).read_text(encoding="utf-8")
                 if target == "windows":
-                    path = "$HOME/.claude" if agent == "claude" else "$cx"
+                    path = "$env:USERPROFILE/.claude" if agent == "claude" else "$cx"
                     self.assertIn(f'py -3 -I "{path}/guide_artifact_kit/check.py" "문서.html" --words "금지어.tsv" --pdf', text)
                     if agent == "codex":
-                        self.assertIn('$cx = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { "$HOME/.codex" }', text)
+                        self.assertIn('$cx = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { "$env:USERPROFILE/.codex" }', text)
                 else:
                     path = "~/.claude" if agent == "claude" else "${CODEX_HOME:-$HOME/.codex}"
                     self.assertIn(path + "/guide_artifact_kit/check.py", text)

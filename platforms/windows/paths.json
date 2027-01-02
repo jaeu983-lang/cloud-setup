@@ -1,5 +1,5 @@
 {
-  "guide_root": {"claude": "$HOME/.claude", "codex": "$HOME/.codex"},
+  "guide_root": {"claude": "$env:USERPROFILE/.claude", "codex": "$env:USERPROFILE/.codex"},
   "guide_shell": "powershell",
   "python": "py -3",
   "pdf_flag": " --pdf",
