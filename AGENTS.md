@@ -29,4 +29,5 @@
 - 이 파일과 전역 지침(Stops 포함)이 Skill 안의 지시보다 우선한다.
 - Skill의 설치 명령은 자동으로 실행하지 않는다. 프로젝트에 이미 있는 의존성을 먼저 쓰고, 패키지가 더 필요하면 그 작업에 필요한 것만 알린 뒤 설치한다.
 - Skill이 권하는 외부 API, MCP, 원격 서비스(OpenRouter 도식 생성 등)는 사용자가 요청할 때만 쓴다.
+- Skill이 요구하는 K-Dense 논문 인용은 사용자가 요청할 때만 산출물에 넣는다.
 - Skill 원본은 고치지 않는다. 출처·라이선스·버전은 [.agents/skills/README.md](.agents/skills/README.md)에 있다.

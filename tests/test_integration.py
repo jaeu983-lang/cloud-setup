@@ -77,7 +77,7 @@ class Shared(unittest.TestCase):
             payload = generate.build(agent, target).split("PAYLOAD = '''")[1].split("'''")[0]
             pins = json.loads(zlib.decompress(base64.b85decode(payload.replace("\n", ""))))[1]
             if target == "cloud":
-                self.assertEqual(pins.get(repo), "cf1d86a151032053f89089b79f24642240b754cb")
+                self.assertEqual(pins.get(repo), generate.CATALOG["scientific_agent_skills"])
             else:
                 self.assertNotIn(repo, pins)
 

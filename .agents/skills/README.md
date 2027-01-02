@@ -18,7 +18,7 @@ Skill마다 앞머리의 `license` 값이 따로 있고, 원본은 라이선스 
 | `hypothesis-generation` | MIT | `4ad4a8776adf382204473a26d3b9967541409e85` | Python 3.11+ 표준 라이브러리 |
 | `pymc` | Apache-2.0 | `77cbb1dd10b5fc08d1f98ac2e05e13358cb2bdca` | Python 3.12+, PyMC 6.3.2, PyTensor, ArviZ |
 | `scientific-critical-thinking` | MIT | `a658236e69d700577a095bccf8d87fe7391bd22d` | 없음 |
-| `scikit-learn` | BSD-3-Clause | `864a5d3dc115c9b45b2b120da6f519f684276ddc` | Python 3.11+, scikit-learn 1.9.1 |
+| `scikit-learn` | BSD-3-Clause | `864a5d3dc115c9b45b2b120da6f519f684276ddc` | Python 3.11+, scikit-learn 1.9.1 (동봉 스크립트는 pandas, matplotlib 추가) |
 | `shap` | MIT | `6bff165ee8d997a948ca4e88ccdc10b58f9e4a20` | Python 3.12+, shap 0.52.0 |
 | `statistical-analysis` | MIT | `d952f1decb93143a120f963d95fdd210a8a681d1` | Python 3.12+, scipy, statsmodels, pingouin (베이즈 분석은 pymc, arviz) |
 | `statistical-power` | MIT | `a40da7de71f939c5f7f134c776894f8080b63792` | Python 3.12+, statsmodels, scipy, numpy, pandas, matplotlib |
@@ -27,6 +27,8 @@ Skill마다 앞머리의 `license` 값이 따로 있고, 원본은 라이선스 
 | `uncertainty-and-units` | MIT | `283ed83bd1093ab0c0e3b8e70ba761626a5776f3` | Python 3.12+, pint, uncertainties, numpy, scipy |
 
 읽기만 할 때는 설치할 것이 없다. 셋업은 위 라이브러리를 설치하지 않는다. 이 12개의 동봉 스크립트에서는 네트워크 호출과 하위 프로세스 실행 코드를 찾지 못했다(문자열 검색이며 전체 코드 감사는 아니다).
+
+12개 모두 산출물에 K-Dense 논문 인용을 넣으라는 절(`Citing Scientific Agent Skills`)이 있다. 지침은 사용자가 요청할 때만 넣도록 제한한다.
 
 ## 제외한 관련 Skill
 
@@ -47,9 +49,10 @@ Skill마다 앞머리의 `license` 값이 따로 있고, 원본은 라이선스 
 
 ## 갱신
 
-커밋을 바꿀 때는 `plugins/catalog.json`의 `scientific`, 이 폴더의 파일과 위 표를 함께 바꾸고 `python3 -m build`를 실행한다. Skill을 더하거나 뺄 때는 `common/skills-policy.tsv`의 `scientific-agent-skills` 행과 `.claude/skills/`의 링크도 함께 바꾼다.
+커밋을 바꿀 때는 `plugins/catalog.json`의 `scientific_agent_skills`, 이 폴더의 파일과 위 표를 함께 바꾸고 `python3 -m build`를 실행한다. Skill을 더하거나 뺄 때는 `common/skills-policy.tsv`의 `scientific-agent-skills` 행과 `.claude/skills/`의 링크도 함께 바꾼다.
 
 ## 호환성 주의
 
 - 전역 셋업이 같은 12개를 사용자 스킬 폴더에도 설치한다. 이 저장소에서 Claude Code는 같은 이름이면 사용자 사본을 읽고, Codex는 두 사본이 모두 목록에 보일 수 있다.
+- 사용자 스킬 폴더에 이름이 같고 내용이 다른 Skill이 이미 있으면 셋업은 아무것도 쓰지 않고 중단한다(pstack과 같은 동작).
 - Windows에서 `core.symlinks=false`로 받으면 `.claude/skills/`의 링크가 일반 텍스트 파일이 되어 Claude Code가 읽지 못한다. 클라우드(Linux)는 해당하지 않는다.
