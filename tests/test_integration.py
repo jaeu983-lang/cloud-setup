@@ -123,6 +123,8 @@ class Shared(unittest.TestCase):
                     path = "~/.claude" if agent == "claude" else "${CODEX_HOME:-$HOME/.codex}"
                     self.assertIn(path + "/guide_artifact_kit/check.py", text)
                 self.assertNotIn("D:/Projects/guide_artifact_kit", text)
+                for doc in kit.glob("*.md"):
+                    self.assertNotIn("Projects\\guide_artifact_kit", doc.read_text(encoding="utf-8"), doc.name)
                 self.assertIn("기본 틀인 `template_guide.html`", text)
                 self.assertIn("`template.html`은 이전 양식", text)
                 self.assertIn("cloud-setup 저장소의 `common/guide_artifact_kit/`", text)
