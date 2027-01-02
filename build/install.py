@@ -115,6 +115,11 @@ def skill_files(repo, pin, policy, legacy):
         source = repo.split("/")[1]
         license_name = "LICENSE.md" if repo == SCIENTIFIC else "LICENSE"
         paths = [license_name, "skills"]
+        # cloud only
+        guide = repo == "jaeu983-lang/cloud-setup"
+        if guide:
+            paths = ["common/guide_artifact_kit/"]
+        # end cloud only
         if repo == SCIENTIFIC:
             git("remote", "add", "origin", url)
             paths = [license_name] + ["skills/" + name for (src, name), state in policy.items()
@@ -147,6 +152,12 @@ def skill_files(repo, pin, policy, legacy):
                 raise ValueError("잘못된 스킬 경로")
             if item.name == license_name:
                 name = "rules/licenses/" + source
+            # cloud only
+            elif guide:
+                if not item.name.startswith(paths[0]):
+                    continue
+                name = item.name.removeprefix("common/")
+            # end cloud only
             elif len(path.parts) >= 3 and path.parts[0] == "skills":
                 skill = path.parts[1]
                 if repo == SCIENTIFIC and "skills/" + skill not in paths:
@@ -416,6 +427,11 @@ def install(files, pins, legacy, agent, platform):
         if files.keys() & extra.keys():
             raise SystemExit(f"{repo} 스킬 경로 중복")
         files.update(extra)
+        # cloud only
+        if repo == "jaeu983-lang/cloud-setup":
+            print(f"{repo} {pin[:10]} guide_artifact_kit 파일 {len(extra)}개 확인")
+            continue
+        # end cloud only
         print(f"{repo} {pin[:10]} 스킬 {sum(k.endswith('/SKILL.md') for k in extra)}개 확인")
     apply(files, root, home, legacy, platform)
     print("모델 실호출 미확인. 최초 위임에서 확인합니다.", flush=True)

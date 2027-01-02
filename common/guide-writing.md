@@ -4,14 +4,14 @@ Level: L2  Parent: {{entry}}#documents
 
 사람이 열어 읽는 설명서(사용자 안내서, 개발자 안내서, 기능 설명서)를 새로 쓰거나 고칠 때의 순서다. README, 에이전트 지침, 보고서 본문은 대상이 아니다.
 
-이 파일은 쓰는 순서, 구성, 문체를 정한다. 나머지 글 규칙과 그림, 인쇄, 틀의 주인은 `guide_artifact_kit` 저장소이고, 여기에 옮겨 적지 않는다.
+이 파일은 쓰는 순서, 구성, 문체를 정한다. 나머지 글 규칙과 그림, 인쇄, 틀의 주인은 `guide_artifact_kit` {{guide_source}}이고, 여기에 옮겨 적지 않는다.
 
 | 정할 것 | 주인 |
 |---|---|
 | 낱말, 길이, 예시 | `guide_artifact_kit/write.md` |
 | 그림과 표 | `guide_artifact_kit/figure.md` |
 | A4 인쇄 | `guide_artifact_kit/print_rules.md` |
-| 빈 틀과 문서 갈래(사용자용, 개발자용, 한 쪽 요약, 긴 참고서) | `guide_artifact_kit/template.html`, `README.md` 6절 |
+| 빈 틀과 문서 갈래(사용자용, 개발자용, 한 쪽 요약, 긴 참고서) | `guide_artifact_kit/{{guide_template}}`, `README.md` 6절 |
 | 그 프로젝트만의 말과 꼴 | 그 프로젝트의 결정 파일과 글쓰기 파일(예: 보고서작성 `spec/write.md`, `spec/words.tsv`) |
 
 앞서는 차례: 사용자의 말과 결정 파일 → 프로젝트의 글쓰기 파일과 이미 있는 설명서의 꼴 → 이 파일 → `guide_artifact_kit`. 다만 문체(4절)는 이미 있는 설명서의 꼴보다 앞서며, 문체가 다른 설명서를 고칠 때는 문서 전체를 4절 문체로 옮긴다.
@@ -93,4 +93,4 @@ Level: L2  Parent: {{entry}}#documents
 1. 뜻이 어긋나면 결정 → 사용자 안내서 → 개발자 안내서와 코드의 차례로 맞춘다.
 2. 기능을 바꾸면 같은 작업에서 설명서도 고치고 5절을 다시 돌린다. {{pdf_update}}
 3. 사용자가 한 줄을 짚으면 같은 꼴의 줄을 모두 고친다.
-4. 되풀이될 지적은 주인에게 적는다. 모든 설명서에 맞으면 `guide_artifact_kit`, 한 프로젝트에만 맞으면 그 프로젝트의 글쓰기 파일이다.
+4. 되풀이될 지적은 주인에게 적는다. 모든 설명서에 맞으면 {{guide_feedback}}, 한 프로젝트에만 맞으면 그 프로젝트의 글쓰기 파일이다.

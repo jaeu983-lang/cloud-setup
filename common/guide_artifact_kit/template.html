@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>○○ 사용 안내</title>
+<style>
+/* 틀: 기관 보고서 꼴(□ ○ – • ※)로 쓴 안내서. 화면(데스크탑·휴대폰)과 A4 인쇄를 한 파일로.
+   원리는 README.md. 색은 --hot 하나만 강조에 쓴다. */
+:root{--bg:#fff;--ice:#dff1f7;--ink:#06222e;--muted:#3f5a66;--rule:#c4dce5;--hot:#d81b63;--surface:#f3fafc;--page:1280px;--pad:max(5vw,16px)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.72 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word;overflow-x:clip}
+code{font:500 .9em Consolas,monospace;color:var(--hot)}
+pre{padding:14px 16px;background:var(--surface);border:1px solid var(--rule);border-radius:8px;font:400 14px/1.7 Consolas,"Malgun Gothic",monospace;white-space:pre-wrap}
+
+/* 머리: 제목과 흐름 그림 */
+.top{background:var(--ice);padding:clamp(36px,5vw,64px) var(--pad) clamp(32px,4vw,56px)}
+.top>div{max-width:var(--page);margin:0 auto}
+h1{font:700 clamp(28px,3.8vw,44px)/1.2 sans-serif;margin:0 0 12px}
+header .line{margin-top:24px}
+.line{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));position:relative}
+.line::before{content:"";position:absolute;left:14px;right:calc(100%/var(--n,6) - 14px);top:11px;height:6px;border-radius:3px;background:var(--ink)}
+.line li{position:relative;padding:40px 14px 0 0}
+.line li::before{content:"";position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--bg);border:6px solid var(--ink)}
+.line li.ask::before{border-color:var(--hot)}
+.line b{display:block;font-size:15px;margin-bottom:6px}
+.line span{display:block;font-size:14px;color:var(--muted)}
+
+/* 본문 */
+main{max-width:calc(var(--page) + 2*var(--pad));margin:0 auto;padding:0 var(--pad) 96px}
+section{border-top:1px solid var(--rule);padding:44px 0 8px}
+.num{display:block;font:700 15px/1 sans-serif;color:var(--hot);margin-bottom:10px}
+.num::before{content:"§ "}
+h2{font:700 24px/1.35 sans-serif;margin:0 0 14px}
+
+/* 개조식 줄: □ l0, ○ l1, – l2, • l3, ※ n. 기호는 첫 <b>, 이름은 <strong>(굵게), 찍의 이름은 <strong><u> */
+p.r{margin:0 0 5px;padding-left:calc(1.5em + var(--i,0)*1.4em);text-indent:-1.5em}
+.r *{text-indent:0} /* 줄 안의 inline-block(이름 칩·코드)이 음수 들여쓰기를 물려받아 겹치지 않게 */
+.r>b:first-child{display:inline-block;width:1.5em;text-indent:0;font-weight:400;color:var(--hot)}
+.r.l0{font-weight:700}.r.l1{--i:1}.r.l2{--i:2}.r.l3{--i:3}
+.r.n{--i:1;font-size:14px;color:var(--muted)}
+
+/* 그림·표: 제목(.tt)만 달고 번호는 달지 않는다. 본문보다 살짝 좁게 가운데 */
+.fig,main table,main pre,main .tt{width:92%;margin-left:auto;margin-right:auto}
+.tt{font:700 16px/1.5 sans-serif;margin-top:18px;margin-bottom:6px}
+.lvs{display:flex;flex-wrap:wrap;gap:8px 22px;margin:6px 0 10px;align-items:stretch}
+.bx{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;border:1.5px solid var(--rule);border-radius:10px;padding:8px 10px}
+.bx.opt{border-style:dashed}
+.bx+.bx::before{content:"\2192";position:absolute;left:-17px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:700}
+.bh{flex:0 0 100%;font-size:13px;color:var(--muted)}
+.lv{display:flex;flex-direction:column;gap:3px;position:relative}
+.lv+.lv::before{content:"\2192";position:absolute;left:-14px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.chip{display:inline-block;font:12.5px/1.5 Consolas,monospace;border:1px solid var(--rule);border-radius:5px;padding:0 7px}
+.chip.w{border-color:var(--hot);color:var(--hot)}
+.ovg{display:grid;gap:12px;margin-bottom:16px;grid-template-columns:repeat(var(--c,3),1fr)}
+.oc{border:1px solid var(--rule);border-radius:8px;padding:12px 14px}
+.oc i{display:inline-block;font:normal 700 13px sans-serif;padding:1px 8px;border-radius:10px;margin-bottom:6px;background:var(--ice)}
+.oc b{display:block;font-size:17px;margin-bottom:4px}
+.oc span{display:block;font-size:16px;line-height:1.6}
+.oc.u{border-left:4px solid var(--hot)}.oc.u i{color:var(--hot)}
+table{border-collapse:collapse;font-size:14px;margin-bottom:18px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--rule)}
+th{color:var(--muted);border-bottom:2px solid var(--ink)}
+td:first-child{font-weight:700}
+
+
+/* ---- 고를 수 있는 부품: 쓰지 않으면 CSS째 지워도 됨 ---- */
+/* 지시 → 처리 행(대화 예시) */
+.ex{list-style:none;padding:0;border-top:2px solid var(--ink)}
+.ex li{display:grid;grid-template-columns:42% 28px 1fr;gap:0 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+.ex .say{justify-self:start;background:var(--surface);border:1px solid var(--rule);border-radius:16px 16px 16px 3px;padding:8px 14px;font-size:15px}
+.ex .go{text-align:center;color:var(--hot);font-weight:700}.ex .go::before{content:"\2192"}
+.ex .do b{display:block;color:var(--hot);font-size:14px}
+/* 단계 점(모드별 참여 단계 등): u 사용자 채움, c 사용자 테두리, g 에이전트 */
+.steps{display:flex;gap:6px;margin-top:8px}
+.st,.steps .st{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font:700 13px/1 sans-serif}
+.st.u{background:var(--hot);color:#fff}.st.c{border:2px solid var(--hot);color:var(--hot)}.st.g{background:var(--ice);color:var(--muted)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--muted)}
+.lg .st{width:20px;height:20px;font-size:11px}
+/* 기호 카드: 기호를 크게 */
+.oc.sym b{font-size:22px;color:var(--hot)}
+/* 예시 칸(완성 모양 그대로) */
+.sample{border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);padding:12px 4px 8px}
+
+/* 휴대폰: 화면에서만. 인쇄(A4 폭 약 703px)에 걸리지 않게 반드시 screen을 붙인다 */
+@media screen and (max-width:760px){
+.ovg{grid-template-columns:1fr}.ovg.keep{grid-template-columns:1fr 1fr}
+.ex li{grid-template-columns:1fr;gap:6px 0}.ex .go::before{content:"\2193"}
+.line{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:22px}
+.line::before{display:none}
+}
+
+/* A4 인쇄 */
+@page{size:A4;margin:14mm 12mm}
+@media print{
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html,body{background:#fff;font-size:12.5px}
+html body,html body *{font-family:"Malgun Gothic","맑은 고딕",sans-serif!important;letter-spacing:0!important}
+html body code,html body pre{font-family:Consolas,"Malgun Gothic",monospace!important}
+.top{padding:0 0 10px;background:none;border-bottom:2px solid var(--ink)}
+main{max-width:none;padding:0}
+.fig,main table,main pre,main .tt{width:100%}
+.oc{padding:8px 10px}.oc b{font-size:14px}.oc span{font-size:13px}
+td,th{padding-top:4px;padding-bottom:4px}
+section{padding-top:14px}
+.bx{gap:4px 15px;padding:6px 8px}.chip{font-size:12px;padding:0 5px}
+.ovg,.oc,tr,pre,.tt,ol.line,.ex,.steps,.bx{break-inside:avoid}
+thead{display:table-header-group} /* 긴 표는 쪽을 넘어 잇고 머리 행을 되풀이(P18) */
+.tight section{break-inside:avoid} /* 특수: 절이 모두 한 쪽보다 짧고 종이보다 절 경계가 중요할 때 body에 class="tight" */
+.num,h2,.r.l0,.tt,.r:has(+ .tt),.r:has(+ pre),table:has(+ .r.n),.ovg:has(+ .r.n){break-after:avoid}
+.r{break-inside:avoid}.r.n{break-before:avoid}.tt{font-size:13px}
+}
+</style>
+</head>
+<body>
+<header class="top"><div>
+  <h1>○○ 도우미</h1>
+  <ol class="line" style="--n:4" aria-label="진행 순서와 단계별 담당">
+    <li class="ask"><b>1 설정</b><span>사용자</span></li>
+    <li><b>2 조사</b><span>에이전트</span></li>
+    <li><b>3 작성</b><span>에이전트</span></li>
+    <li class="ask"><b>4 수정</b><span>사용자</span></li>
+  </ol>
+</div></header>
+<main>
+<section>
+  <h2>기능 개요</h2>
+  <p class="tt">활용 범위</p>
+  <div class="ovg fig" style="--c:3">
+    <div class="oc u"><b>전체 작성</b><span>목적 설정부터 완성본까지</span></div>
+    <div class="oc"><b>자료 조사</b><span>비교 대상과 원자료 목록</span></div>
+    <div class="oc"><b>일부 수정</b><span>지정한 문단과 변경 내역</span></div>
+  </div>
+  <p class="tt">모드별 사용자 참여 단계</p>
+  <div class="ovg fig" style="--c:2">
+    <div class="oc"><b>자동</b><div class="steps"><span class="st u">1</span><span class="st g">2</span><span class="st g">3</span><span class="st u">4</span></div></div>
+    <div class="oc"><b>수동</b><div class="steps"><span class="st u">1</span><span class="st c">2</span><span class="st c">3</span><span class="st u">4</span></div></div>
+  </div>
+  <p class="lg fig"><span class="st u">1</span> 사용자 입력·수정 <span class="st c">2</span> 사용자 확인 후 진행 <span class="st g">2</span> 에이전트 진행</p>
+</section>
+<section>
+  <span class="num">1</span>
+  <h2>설정</h2>
+  <p class="r l0"><b>□</b>[설정] 독자의 결정에 필요한 비교 범위를 정함</p>
+  <p class="r l1"><b>○</b><strong>(목적)</strong> 누가 어떤 결정을 내릴지 명시</p>
+  <p class="r l2"><b>–</b><strong><u>독자</u></strong>　이미 아는 정보와 추가 판단에 필요한 정보를 구분</p>
+  <p class="r l3"><b>•</b>예산 담당자가 두 사업의 비용을 비교해 다음 해 예산을 배정</p>
+  <p class="r l1"><b>○</b><strong>(비교 대상)</strong> 지출 규모를 같은 기준으로 판단할 수 있도록 기간과 단위가 일치하는 자료를 선정</p>
+  <p class="tt">사업비 비교 예시</p>
+  <table>
+    <thead><tr><th>자료</th><th>판단</th><th>근거</th></tr></thead>
+    <tbody>
+      <tr><td>두 사업의 연간 지출액</td><td data-l="판단">비교 가능</td><td data-l="근거">같은 회계연도와 통화 단위</td></tr>
+      <tr><td>월별 지출액과 연간 지출액</td><td data-l="판단">비교 보류</td><td data-l="근거">집계 기간 불일치</td></tr>
+    </tbody>
+  </table>
+  <p class="r n"><b>※</b>누락된 달이 있으면 연간 합계 산출 보류</p>
+</section>
+<section>
+  <span class="num">참고</span>
+  <h2>고를 수 있는 부품</h2>
+  <p class="r l0"><b>□</b>[부품] 요청과 결과는 짝지어 제시하고 긴 절차는 단계별로 묶음</p>
+  <p class="tt">지시 예와 처리</p>
+  <ol class="ex fig">
+    <li><span class="say">제목을 ○○로 변경 요청</span><span class="go"></span><span class="do"><b>✓ 제목</b>제목을 바꾸고 사유를 기록함</span></li>
+    <li><span class="say">점검만 수행 요망</span><span class="go"></span><span class="do"><b>✓ 점검</b>지적 항목을 안내함</span></li>
+  </ol>
+  <p class="tt">보조 기호</p>
+  <div class="ovg fig keep" style="--c:4">
+    <div class="oc sym"><b>◇</b><span>나란한 항목 무리의 머리</span></div>
+    <div class="oc sym"><b>⇒</b><span>행 끝의 함의</span></div>
+    <div class="oc sym"><b>*</b><span>기간·기준 주석</span></div>
+    <div class="oc sym"><b>※</b><span>용어의 정의</span></div>
+  </div>
+  <p class="tt">점검·고침 일의 순서</p>
+  <div class="lvs fig">
+    <div class="bx"><b class="bh">점검</b><div class="lv"><span class="chip">lint</span><span class="chip w">judge_a</span></div><div class="lv"><span class="chip">score</span></div></div>
+    <div class="bx"><b class="bh">고침 1회</b><div class="lv"><span class="chip w">fix_1</span></div><div class="lv"><span class="chip">keep_1</span></div></div>
+    <div class="bx opt"><b class="bh">고침 2회(필요할 때)</b><div class="lv"><span class="chip w">fix_2</span></div><div class="lv"><span class="chip">keep_2</span></div></div>
+  </div>
+  <p class="lg fig"><span class="chip">코드</span> 코드가 하는 일 <span class="chip w">에이전트</span> 모델이 하는 일. 점선은 조건부 묶음</p>
+</section>
+</main>
+</body>
+</html>
