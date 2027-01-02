@@ -64,7 +64,7 @@ printf '%s\n' '빈 목록에서 합계를 원소 수로 나눌 때 발생할 문
 | 같은 곳의 bin/ | 설치 상태 진단과 독립 검토 | [doctor.py](../diagnostics/doctor.py), [opus_review.py](opus_review.py) |
 | ~/.local/bin/ 또는 위 검토용 경로 | claude 또는 claude.exe | Anthropic 공식 Linux 또는 Windows x64 배포본 |
 | CODEX_HOME/rules/ | WORKFLOW.md, REPORTING.md, md-structure-principles.md, guide-writing.md, skills-policy.tsv | common/ |
-| CODEX_HOME/guide_artifact_kit/ (클라우드만) | 설명서 기본 틀 template_guide.html, 작성 규칙과 점검 도구 | [common/guide_artifact_kit/](../common/guide_artifact_kit/) 고정 커밋 |
+| CODEX_HOME/guide_artifact_kit/ | 설명서 기본 틀 template_guide.html, 작성 규칙과 점검 도구 | [common/guide_artifact_kit/](../common/guide_artifact_kit/) 고정 커밋 |
 | CODEX_HOME/rules/licenses/ | 외부 스킬의 라이선스 | 각 저장소 |
 | ~/.agents/skills/ | astra (자동 호출 끔) | astra.md, 빌드 시 생성한 agents/openai.yaml |
 | 같은 곳 | [ponytail](https://github.com/DietrichGebert/ponytail), [pstack](https://github.com/backnotprop/pstack) 스킬 | 고정 커밋(plugins/catalog.json과 common/skill-lock.json) |

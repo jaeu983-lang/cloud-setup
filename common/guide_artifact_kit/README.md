@@ -15,8 +15,10 @@
 | `figure.md` | 그림·표 양식: 쓸 때, 색·참조, 종류별 부품, 표 줄이기, 고르는 순서 |
 | `print_rules.md` | A4 인쇄 규칙 P01~P17(마지막 쪽·쪽 아래 빈 곳·튀어나온 줄 고치는 순서 포함)과 `make_pdf.py`의 검사 이름 |
 
-```powershell
-C:/Users/user/anaconda3/python.exe -I C:\Projects\guide_artifact_kit\check.py <문서.html> --words <금지어.tsv> --pdf
+`<이 폴더>`는 이 파일이 있는 폴더다. 파이썬 이름과 설치 경로는 `guide-writing.md` 5절을 따른다.
+
+```text
+python -I <이 폴더>/check.py <문서.html> --words <금지어.tsv> --pdf
 ```
 
 ## 1. 글 원리

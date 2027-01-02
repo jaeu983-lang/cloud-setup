@@ -2,8 +2,10 @@
 
 안내서 문구를 쓰고 고칠 때의 원리다. 2026-12-17 `보고서작성\manual.html`에서 사용자가 직접 고친 문구들을 일반화했다. 글자 꼴로 가릴 수 있는 것은 `check_write.py`가 잡고, 뜻을 읽어야 하는 것은 이 파일을 보고 사람이(또는 에이전트가) 고친다.
 
-```powershell
-C:/Users/user/anaconda3/python.exe -I C:\Projects\guide_artifact_kit\check_write.py <문서.html|문서.md> [--words <금지어.tsv>]
+`<이 폴더>`는 이 파일이 있는 폴더다. 파이썬 이름과 설치 경로는 `guide-writing.md` 5절을 따른다.
+
+```text
+python -I <이 폴더>/check_write.py <문서.html|문서.md> [--words <금지어.tsv>]
 ```
 
 ## 1. 꼴
@@ -31,7 +33,8 @@ C:/Users/user/anaconda3/python.exe -I C:\Projects\guide_artifact_kit\check_write
 □ [기호] 구조 기호는 다섯 원소와 보조 기호로 나눔
 
  ○ (다섯 원소) □ 네모, ○ 동그라미, – 찍, • 땡, ※ 주석만 구조를 이룸
-  – 네모: `□ [표제어]` 꼴로 절의 결론을 씀
+  – 네모: `□ [표제어]` 꼴로 절의 결론을 씀  
+    • 누가 무엇을 하는지 씀. "~를 안내함", "~를 설명함"처럼 문서가 하는 일을 쓰지 않음  
   – 동그라미: `(이름)`을 굵게 쓰고 한 줄 설명
   – 찍: `이름: 내용`
   – 땡: 예시·덧붙임

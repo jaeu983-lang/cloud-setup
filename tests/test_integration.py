@@ -71,18 +71,18 @@ class Shared(unittest.TestCase):
             self.assertTrue(link.is_symlink())
             self.assertEqual(link.resolve(), vendored / name)
 
-    def test_cloud_pins(self):
+    def test_platform_pins(self):
         repo = "K-Dense-AI/scientific-agent-skills"
         kit = "jaeu983-lang/cloud-setup"
         for agent, target in generate.TARGETS:
             payload = generate.build(agent, target).split("PAYLOAD = '''")[1].split("'''")[0]
             pins = json.loads(bz2.decompress(base64.b85decode(payload.replace("\n", ""))))[1]
-            if target == "cloud":
-                self.assertEqual(pins.get(repo), generate.CATALOG["scientific_agent_skills"])
+            with self.subTest(agent=agent, target=target):
                 self.assertEqual(pins.get(kit), generate.CATALOG["guide_kit"])
-            else:
-                self.assertNotIn(repo, pins)
-                self.assertNotIn(kit, pins)
+                if target == "cloud":
+                    self.assertEqual(pins.get(repo), generate.CATALOG["scientific_agent_skills"])
+                else:
+                    self.assertNotIn(repo, pins)
 
     def test_guide_kit_pin(self):
         pin = generate.CATALOG["guide_kit"]
@@ -98,12 +98,14 @@ class Shared(unittest.TestCase):
         with tarfile.open(fileobj=archive, mode="w") as tree:
             tree.add(source, arcname="common/guide_artifact_kit")
         pins = {"jaeu983-lang/cloud-setup": "pin"}
-        for agent, root, rule, path in (
-                ("claude", self.cl, "guide-writing.md", "~/.claude"),
-                ("codex", self.cx, "rules/guide-writing.md", "${CODEX_HOME:-$HOME/.codex}")):
+        for agent, target in generate.TARGETS:
+            home = self.home / target / agent
+            self.env.update(HOME=str(home), USERPROFILE=str(home), CODEX_HOME=str(home / "custom"))
+            root = home / (".claude" if agent == "claude" else "custom")
+            rule = "guide-writing.md" if agent == "claude" else "rules/guide-writing.md"
             self.env[agent.upper() + "_SETUP_SKILLS"] = "required"
-            args = generate.files(agent, "cloud"), pins, {}, agent, "cloud"
-            with self.subTest(agent=agent), patch.dict(os.environ, self.env, clear=True), \
+            args = generate.files(agent, target), pins, {}, agent, target
+            with self.subTest(agent=agent, target=target), patch.dict(os.environ, self.env, clear=True), \
                     patch("subprocess.run", return_value=Mock(stdout=archive.getvalue())) as git, patch("sys.stdout"):
                 install.install(*args)
                 self.assertEqual(git.call_args.args[0][-2:], ["pin", "common/guide_artifact_kit/"])
@@ -112,7 +114,17 @@ class Shared(unittest.TestCase):
                     if file.is_file():
                         self.assertEqual((kit / file.relative_to(source)).read_bytes(), file.read_bytes())
                 text = (root / rule).read_text(encoding="utf-8")
-                self.assertIn(path + "/guide_artifact_kit/check.py", text)
+                if target == "windows":
+                    path = "$env:USERPROFILE/.claude" if agent == "claude" else "$cx"
+                    self.assertIn(f'py -3 -I "{path}/guide_artifact_kit/check.py" "문서.html" --words "금지어.tsv" --pdf', text)
+                    if agent == "codex":
+                        self.assertIn('$cx = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { "$env:USERPROFILE/.codex" }', text)
+                else:
+                    path = "~/.claude" if agent == "claude" else "${CODEX_HOME:-$HOME/.codex}"
+                    self.assertIn(path + "/guide_artifact_kit/check.py", text)
+                self.assertNotIn("D:/Projects/guide_artifact_kit", text)
+                for doc in kit.glob("*.md"):
+                    self.assertNotIn("Projects\\guide_artifact_kit", doc.read_text(encoding="utf-8"), doc.name)
                 self.assertIn("기본 틀인 `template_guide.html`", text)
                 self.assertIn("`template.html`은 이전 양식", text)
                 self.assertIn("cloud-setup 저장소의 `common/guide_artifact_kit/`", text)

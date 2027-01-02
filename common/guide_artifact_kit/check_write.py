@@ -84,6 +84,7 @@ CHAIN_FRAG = re.compile(r"「([^」]*)」")
 VERB_END = re.compile(r"(다|해|하여|되어|며)$")
 BOX_BAD = re.compile(r"^□(?!\s*\[)|^□\s*\[\s*\d|\bW\d{2}\b")
 MARKS = "□◇○–•※"
+BOX_SELF = re.compile(r"(안내함|설명함|소개함|다룸)\*?$")
 GUIDE_LINE = re.compile(r"""<p\b[^>]*\sclass=["'](round|dash|dot|term|limit)["'][^>]*>""")
 
 
@@ -234,6 +235,8 @@ def check(path, extra=None, max_len=70):
         if t.startswith("□"):
             if VERBAL_HEAD.search(t.split("]")[0]):
                 hits.append((n, "head.verbal", "네모 표제어는 명사구로"))
+            if BOX_SELF.search(t):
+                hits.append((n, "box.self", "네모는 문서가 하는 일이 아니라 누가 무엇을 하는지 씀"))
             if BOX_BAD.search(t):
                 hits.append((n, "box.num", "네모는 □ [표제어] 꼴이며 숫자·W번호를 붙이지 않음"))
         if len(TAG.findall(t)) > 1:
@@ -320,6 +323,7 @@ def selftest():
         ("head.verbal", "<h2>하지 않는 일과 한계</h2>\n", "<h2>제외 범위와 한계</h2>\n"),
         ("head.verbal", r("l0", "□", "[하는 것] 소개"), r("l0", "□", "[제외 범위] 소개")),
         ("box.num", r("l0", "□", "1. 개요"), r("l0", "□", "[개요] 소개")),
+        ("box.self", '<h3>□ <strong>[신청]</strong> 신청 방법을 안내함</h3>', '<h3>□ <strong>[신청]</strong> 팀원은 날짜를 적어 신청함</h3>'),
         ("box.num", r("l0", "□", "[W05] 개요"), r("l0", "□", "[개요] 소개")),
         ("bold.name", r("l1", "○", "(범위) 굵지 않음"), ok1),
         ("bold.name", r("l2", "–", "이름: 밑줄 없음"), r("l2", "–", "<strong><u>이름</u></strong>: 밑줄 있음")),

@@ -75,6 +75,8 @@
 
 Python 3.11 이상과 Git을 권장한다. 기존 TOML 설정을 병합할 때는 Python 3.11 이상이 필요하다. 설치본은 각각 파일 하나로 실행할 수 있다.
 
+클라우드와 Windows PC 모두 외부 스킬과 같은 다운로드 설정으로 cloud-setup의 고정 커밋에서 [설명서 작성 도구](common/guide_artifact_kit/)를 받는다. 설치 위치는 Claude Code의 `~/.claude/guide_artifact_kit/`, Codex의 `$CODEX_HOME/guide_artifact_kit/`(기본 `~/.codex/guide_artifact_kit/`)다.
+
 ### 클라우드
 
 도구에 맞는 아래 내용을 환경의 Setup script에 넣는다. 두 설치본을 바꿔 쓰지 않으며 기존 다른 설치 단계는 보존한다.
@@ -106,7 +108,6 @@ python3 -I "${CODEX_HOME:-$HOME/.codex}/bin/doctor.py"
 - Claude Code는 `~/.claude`에 지침과 설정, 읽기 전용 검토자 `opus-reviewer`, 작업자 `worker`, 시작 훅, 모드 훅을 설치한다. 클라우드에서는 기존 Kairos 시작 훅을 유지하고, 없는 Codex CLI와 ponytail 플러그인 설치를 시도한다. 설치 결과는 실행 출력에 나온다. 시작 훅은 플랫폼이 제공하는 `session-start-hook` 스킬이 있으면 견본의 비동기 설정과 `IMPORTANT` 표시만 지운다.
 - Claude Code는 시작 훅에서 로그인 주소나 코드를 출력하지 않는다. Astra를 호출할 때 Codex CLI 로그인을 확인한다. 본인만 보는 터미널에서 `codex login --device-auth`로 승인할 수 있다. 재사용 중인 분할 로그인 변수 `CODEX_AUTH_1`부터 `CODEX_AUTH_3`까지는 Claude 클라우드에서만 복원한다. 기존 인증 파일은 덮어쓰지 않는다. 이 변수들은 계정 접근 권한을 가지므로 명령에 노출될 수 있는 공유 환경에 넣지 않는다.
 - 로그인 상태가 정상이어도 모델 요청이 401이면 실제 접근이 확인되지 않은 상태다. 이때 독립 검토는 새 Opus 검토자에게 넘어간다. 로그인 코드나 토큰을 대화에 붙이지 않는다.
-- 두 클라우드 설치본은 외부 스킬과 같은 다운로드 설정으로 [설명서 작성 도구](common/guide_artifact_kit/)를 Claude Code의 `~/.claude/guide_artifact_kit/`, Codex의 `$CODEX_HOME/guide_artifact_kit/`에 설치한다.
 - Codex는 [설정 및 Opus 연결 안내](codex/README.md)를 따른다. [휴대폰 토큰 발급 화면](codex/mobile/README.md)은 별도로 실행한다.
 
 ### Windows PC
