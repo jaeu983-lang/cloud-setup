@@ -34,7 +34,7 @@ class Setup(unittest.TestCase):
     def assert_installed(self, root):
         for name in ("AGENTS.md", "config.toml", "bin/opus_review.py", "rules/WORKFLOW.md",
                      "rules/REPORTING.md", "rules/skills-policy.tsv", "rules/md-structure-principles.md",
-                     "rules/user-guide-writing.md"):
+                     "rules/guide-writing.md"):
             self.assertTrue((root / name).is_file(), name)
         skill = self.home / ".agents/skills/astra"
         self.assertTrue((skill / "SKILL.md").is_file())

@@ -269,6 +269,11 @@ def merge_config(name, old, wanted, previous):
 
 
 def replace(path, old, new):
+    if new is None:
+        if current(path) != old:
+            raise RuntimeError(f"설치 중 파일이 변경되었습니다. {path}")
+        path.unlink()
+        return
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=path.parent) as stage:
         target = Path(stage) / "next"
@@ -327,9 +332,27 @@ def apply(files, root, home, legacy, platform):
                 continue
         if old != data:
             changes.append((path, old, data))
-    state = (json.dumps(known, sort_keys=True, indent=2) + "\n").encode()
     created = sum(not old for _, old, _ in changes)
     updated = len(changes) - created
+    for name in ("user-guide-writing.md", "rules/user-guide-writing.md"):
+        if name not in legacy:
+            continue
+        installed = known.pop(name, None)
+        path = root / name
+        old = current(path)
+        if old is None:
+            continue
+        if digest(old) not in (installed, *legacy[name]):
+            print(f"사용자 수정본 보존 {path} (이제 규칙은 guide-writing.md를 읽습니다)")
+            continue
+        backup = path.with_suffix(".md.bak")
+        number = 1
+        while os.path.lexists(backup):
+            backup = path.with_suffix(f".md.bak.{number}")
+            number += 1
+        changes.append((backup, None, old))
+        changes.append((path, old, None))
+    state = (json.dumps(known, sort_keys=True, indent=2) + "\n").encode()
     if saved != state:
         changes.append((manifest, saved, state))
     done = []
@@ -340,10 +363,7 @@ def apply(files, root, home, legacy, platform):
     except BaseException:
         for path, old, data in reversed(done):
             if current(path) == data:
-                if old is None:
-                    path.unlink()
-                else:
-                    replace(path, data, old)
+                replace(path, data, old)
         raise
     print(f"설정 파일 확인 완료. 신규 {created}개, 갱신 {updated}개.")
 

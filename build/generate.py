@@ -65,7 +65,7 @@ def files(agent, platform):
     values["reporting"] = render("common/REPORTING.md").rstrip()
     values["models"] = render(f"{agent}/MODELS.md").rstrip()
     data = {("" if claude else "rules/") + name: render("common/" + name) for name in
-            ("md-structure-principles.md", "user-guide-writing.md", "skills-policy.tsv")}
+            ("md-structure-principles.md", "guide-writing.md", "skills-policy.tsv")}
     prefix = "" if claude else "rules/"
     data[prefix + "WORKFLOW.md"] = values["workflow"] + "\n\n" + values["code"] + "\n"
     data[prefix + "REPORTING.md"] = values["reporting"] + "\n"

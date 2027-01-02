@@ -1,5 +1,6 @@
 """Run every generated bundle offline. Windows payloads run under the host Python."""
 import io
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -48,8 +49,23 @@ class Targets(unittest.TestCase):
                   "modelSettings": {"claude-opus-5-6": {"extra": 1}}}
         settings.write_text(json.dumps(config))
         for agent in ("claude", "codex"):
+            root = claude if agent == "claude" else self.home / "custom"
+            prefix = "" if agent == "claude" else "rules/"
+            old = root / prefix / "user-guide-writing.md"
+            old.parent.mkdir(parents=True, exist_ok=True)
+            # Fixed bytes, recorded as installed, so later wording changes do not break the test.
+            old.write_bytes(b"old")
+            (root / ".cloud-setup-manifest.json").write_text(json.dumps(
+                {prefix + "user-guide-writing.md": hashlib.sha256(b"old").hexdigest()}))
             self.run_bundle(agent, platform)
-            self.assertIn("신규 0개, 갱신 0개", self.run_bundle(agent, platform))
+            self.assertFalse(old.exists())
+            self.assertEqual(old.with_suffix(".md.bak").read_bytes(), b"old")
+            self.assertTrue((old.parent / "guide-writing.md").is_file())
+            old.write_bytes(b"edited")
+            output = self.run_bundle(agent, platform)
+            self.assertIn("신규 0개, 갱신 0개", output)
+            self.assertIn("사용자 수정본 보존", output)
+            self.assertEqual(old.read_bytes(), b"edited")
         data = json.loads(settings.read_text(encoding="utf-8"))
         self.assertEqual(data["model"], "claude-opus-5-6")
         self.assertEqual(data["modelSettings"][data["model"]], {"effortLevel": "low", "extra": 1})
